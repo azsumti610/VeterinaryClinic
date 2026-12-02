@@ -1,0 +1,61 @@
+﻿@model VeterinaryClinic.Application.DTOs.CreateCoOwnershipRequestDto
+
+@{
+    ViewData["Title"] = "Добавяне на съсобственик";
+    var animalId = ViewData["AnimalId"];
+    var animalName = ViewData["AnimalName"];
+}
+
+<h1>Заявка за съсобственик</h1>
+
+<p>
+    Животно: <strong>@animalName</strong>
+</p>
+
+<div class="alert alert-info">
+    Въведи имейла на вече регистриран собственик.
+    Той ще получи достъп до същото досие
+    само след одобрение от Admin.
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create"
+              asp-route-animalId="@animalId"
+              method="post">
+
+            <div asp-validation-summary="All"
+                 class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="ProposedOwnerEmail"
+                       class="form-label">
+                    Имейл на предложения съсобственик
+                </label>
+
+                <input asp-for="ProposedOwnerEmail"
+                       type="email"
+                       class="form-control"
+                       maxlength="256" />
+
+                <span asp-validation-for="ProposedOwnerEmail"
+                      class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Подай заявка
+            </button>
+
+            <a asp-controller="Animals"
+               asp-action="Details"
+               asp-route-id="@animalId"
+               class="btn btn-outline-secondary">
+                Отказ
+            </a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

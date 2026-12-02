@@ -16,13 +16,16 @@ public sealed class AnimalsController : Controller
 {
     private readonly IAnimalService _animals;
     private readonly ILogger<AnimalsController> _logger;
+    private readonly ICoOwnershipService _coOwnership;
 
     public AnimalsController(
         IAnimalService animals,
-        ILogger<AnimalsController> logger)
+        ILogger<AnimalsController> logger,
+        ICoOwnershipService coOwnership)
     {
         _animals = animals;
         _logger = logger;
+        _coOwnership = coOwnership;
     }
 
     [HttpGet]
@@ -260,6 +263,12 @@ public sealed class AnimalsController : Controller
         {
             return NotFound();
         }
+
+        ViewData["CanRequestCoOwnership"] =
+    await _coOwnership.CanRequestAsync(
+        id,
+        ownerId,
+        cancellationToken);
 
         return View(animal);
     }

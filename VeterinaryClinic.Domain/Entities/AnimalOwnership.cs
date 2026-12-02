@@ -46,5 +46,24 @@ namespace VeterinaryClinic.Domain.Entities
             ConfirmedAtUtc = DateTime.UtcNow;
             ConfirmedByUserId = confirmedByUserId;
         }
+            public void ReactivateAsCoOwner(string confirmedByUserId)
+            {
+            if (IsActive)
+            {
+                throw new InvalidOperationException(
+                    "Собствеността вече е активна.");
+            }
+
+            if (string.IsNullOrWhiteSpace(confirmedByUserId))
+            {
+                throw new ArgumentException(
+                    "Липсва потребителят, потвърдил собствеността.");
+            }
+
+            IsActive = true;
+            IsPrimary = false;
+            ConfirmedByUserId = confirmedByUserId;
+            ConfirmedAtUtc = DateTime.UtcNow;
+            }
     }
 }

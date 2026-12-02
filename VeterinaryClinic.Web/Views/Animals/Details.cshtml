@@ -64,6 +64,15 @@
    class="btn btn-primary me-2">
     Редактирай
 </a>
+@if (ViewData["CanRequestCoOwnership"] is true)
+{
+    <a asp-controller="CoOwnership"
+       asp-action="Create"
+       asp-route-animalId="@Model.Id"
+       class="btn btn-outline-primary me-2">
+        Добавяне на съсобственик
+    </a>
+}
 <a asp-action="Index" class="btn btn-outline-secondary">
     Към моите животни
-</a>
+</a>    
