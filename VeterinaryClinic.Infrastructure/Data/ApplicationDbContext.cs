@@ -14,11 +14,15 @@ namespace VeterinaryClinic.Infrastructure.Data
         public DbSet<Animal> Animals => Set<Animal>();
         public DbSet<AnimalOwnership> AnimalOwnerships
                 => Set<AnimalOwnership>();
+        public DbSet<CoOwnershipRequest> CoOwnershipRequests
+        => Set<CoOwnershipRequest>();
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
             builder.ApplyConfiguration(
                 new AnimalOwnershipConfiguration());
+            builder.ApplyConfiguration(
+           new CoOwnershipRequestConfiguration());
         }
     }
 
