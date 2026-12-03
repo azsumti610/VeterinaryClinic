@@ -271,6 +271,25 @@ public sealed class UserAdministrationService
             }
         }
 
+        if (!isActive)
+        {
+            var isPrimaryOwner =
+                await _dbContext.AnimalOwnerships.AnyAsync(
+                    ownership =>
+                        ownership.OwnerId == user.Id &&
+                        ownership.IsActive &&
+                        ownership.IsPrimary,
+                    cancellationToken);
+
+            if (isPrimaryOwner)
+            {
+                return StatusFailure(
+                    "Профилът не може да бъде деактивиран, защото е " +
+                    "основен собственик на животно. Първо прехвърли " +
+                    "основната собственост към друг потвърден активен собственик.");
+            }
+        }
+
         user.IsActive = isActive;
 
         // Записва променения потребител и обновява security stamp.
