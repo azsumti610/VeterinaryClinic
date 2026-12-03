@@ -39,6 +39,9 @@ builder.Services.AddScoped<IUserAdministrationService, UserAdministrationService
 builder.Services.AddScoped<
     ICoOwnershipService,
     VeterinaryClinic.Infrastructure.Services.CoOwnershipService>();
+builder.Services.AddScoped<
+    IPrimaryOwnershipService,
+    VeterinaryClinic.Infrastructure.Services.PrimaryOwnershipService>();
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 {
     options.ValidationInterval = TimeSpan.Zero;

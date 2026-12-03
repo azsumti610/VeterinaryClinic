@@ -47,6 +47,14 @@
                                     Заявки за съсобственост
                                 </a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark"
+                                   asp-area=""
+                                   asp-controller="AdminPrimaryOwnership"
+                                   asp-action="Index">
+                                    Основни собственици
+                                </a>
+                            </li>
                         }
 
                         @if (User.IsInRole("Owner"))

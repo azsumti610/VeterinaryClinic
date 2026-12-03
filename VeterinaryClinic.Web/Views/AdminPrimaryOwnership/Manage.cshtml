@@ -1,0 +1,160 @@
+﻿@model VeterinaryClinic.Application.DTOs.ChangePrimaryOwnerDto
+@using VeterinaryClinic.Application.DTOs
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "Смяна на основен собственик";
+
+    var details =
+        (PrimaryOwnerManagementDto)ViewData["OwnershipDetails"]!;
+
+    var options = details.Candidates
+        .Select(candidate => new SelectListItem
+        {
+            Value = candidate.OwnerId,
+            Text = $"{candidate.UserName} ({candidate.Email})"
+        })
+        .ToList();
+}
+
+<h1>Основен собственик: @details.AnimalName</h1>
+
+<p>
+    Вид: <strong>@details.Species</strong>
+</p>
+
+<p>
+    Текущ основен собственик:
+    <strong>
+        @(details.CurrentPrimaryOwnerUserName ?? "Не е установен")
+    </strong>
+</p>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">
+        @success
+    </div>
+}
+
+<div asp-validation-summary="All" class="text-danger"></div>
+
+@if (string.IsNullOrWhiteSpace(details.CurrentPrimaryOwnerId))
+{
+    <div class="alert alert-danger">
+        Не е установен основен собственик.
+        Необходима е проверка на данните, преди да се извърши смяна.
+    </div>
+}
+else if (details.Candidates.Count == 0)
+{
+    <div class="alert alert-info">
+        Няма подходящ потвърден активен съсобственик.
+        Първо трябва да бъде подадена и одобрена
+        заявка за съсобственост.
+    </div>
+}
+else
+{
+    <div class="alert alert-warning">
+        Предишният основен собственик ще остане съсобственик
+        и ще запази достъпа си.
+        Новият основен собственик ще получи правото
+        да подава заявки за добавяне на съсобственици.
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-7">
+            <form asp-action="Manage"
+                  asp-route-id="@details.AnimalId"
+                  method="post">
+
+                <div class="mb-3">
+                    <label asp-for="NewOwnerId" class="form-label">
+                        Нов основен собственик
+                    </label>
+
+                    <select asp-for="NewOwnerId"
+                            asp-items="options"
+                            class="form-select">
+                        <option value="">
+                            Избери съсобственик
+                        </option>
+                    </select>
+
+                    <span asp-validation-for="NewOwnerId"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Reason" class="form-label">
+                        Причина за промяната
+                    </label>
+
+                    <textarea asp-for="Reason"
+                              class="form-control"
+                              rows="3"
+                              maxlength="1000"></textarea>
+
+                    <span asp-validation-for="Reason"
+                          class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Смени основния собственик
+                </button>
+            </form>
+        </div>
+    </div>
+}
+
+<h2 class="mt-4">История на промените</h2>
+
+@if (details.History.Count == 0)
+{
+    <p class="text-muted">
+        Няма извършени смени на основния собственик.
+    </p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Дата — UTC</th>
+                    <th>Предишен собственик</th>
+                    <th>Нов собственик</th>
+                    <th>Администратор</th>
+                    <th>Причина</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var change in details.History)
+                {
+                    <tr>
+                        <td>
+                            @change.ChangedAtUtc.ToString("dd.MM.yyyy HH:mm")
+                        </td>
+                        <td>@change.PreviousOwnerUserName</td>
+                        <td>@change.NewOwnerUserName</td>
+                        <td>@change.ChangedByUserName</td>
+                        <td class="text-break"
+                            style="white-space: pre-wrap;">
+                            @change.Reason
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<a asp-action="Index" class="btn btn-outline-secondary mt-3">
+    Към списъка
+</a>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

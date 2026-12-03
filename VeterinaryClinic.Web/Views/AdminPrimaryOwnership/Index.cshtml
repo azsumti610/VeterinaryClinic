@@ -1,0 +1,82 @@
+﻿@model IReadOnlyList<VeterinaryClinic.Application.DTOs.PrimaryOwnerManagementDto>
+
+@{
+    ViewData["Title"] = "Основни собственици";
+    var search = ViewData["Search"] as string;
+}
+
+<h1>Основни собственици</h1>
+
+<p class="text-muted">
+    Управление на основния собственик и историята на промените.
+</p>
+
+<form asp-action="Index" method="get" class="row g-2 mb-4">
+    <div class="col-md-8">
+        <label for="search" class="visually-hidden">
+            Търсене
+        </label>
+
+        <input id="search"
+               name="search"
+               value="@search"
+               maxlength="100"
+               class="form-control"
+               placeholder="Търси по животно, вид или основен собственик" />
+    </div>
+
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">
+            Търси
+        </button>
+    </div>
+
+    <div class="col-auto">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Изчисти
+        </a>
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">
+        Няма намерени животни.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Животно</th>
+                    <th>Вид</th>
+                    <th>Основен собственик</th>
+                    <th></th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var animal in Model)
+                {
+                    <tr>
+                        <td>@animal.AnimalName</td>
+                        <td>@animal.Species</td>
+                        <td>
+                            @(animal.CurrentPrimaryOwnerUserName
+                                ?? "Не е установен")
+                        </td>
+                        <td>
+                            <a asp-action="Manage"
+                               asp-route-id="@animal.AnimalId"
+                               class="btn btn-sm btn-outline-primary">
+                                Управление и история
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
