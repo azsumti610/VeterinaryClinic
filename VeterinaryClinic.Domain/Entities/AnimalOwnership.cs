@@ -65,5 +65,28 @@ namespace VeterinaryClinic.Domain.Entities
             ConfirmedByUserId = confirmedByUserId;
             ConfirmedAtUtc = DateTime.UtcNow;
             }
+        public void PromoteToPrimary()
+        {
+            if (!IsActive)
+            {
+                throw new InvalidOperationException(
+                    "Неактивна собственост не може да стане основна.");
+            }
+            if (IsPrimary)
+            {
+                throw new InvalidOperationException(
+                    "Потребителят вече е основният собственик.");
+            }
+            IsPrimary = true;
+        }
+        public void DemoteToCoOwner()
+        {
+            if (!IsActive || !IsPrimary)
+            {
+                throw new InvalidOperationException(
+                    "Само активният основен собственик може да стане съсобственик.");
+            }
+            IsPrimary = false;
+        }
     }
 }
