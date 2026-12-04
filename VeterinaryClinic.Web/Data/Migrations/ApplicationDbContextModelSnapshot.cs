@@ -243,6 +243,76 @@ namespace VeterinaryClinic.Web.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("VeterinaryClinic.Domain.Entities.ClinicService", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("BufferMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("ClinicServices", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ClinicServices_NameNotEmpty", "LEN(LTRIM(RTRIM([Name]))) > 0");
+
+                            t.HasCheckConstraint("CK_ClinicServices_ValidBuffer", "[BufferMinutes] >= 0 AND CAST([DurationMinutes] AS bigint) + CAST([BufferMinutes] AS bigint) <= 1440");
+
+                            t.HasCheckConstraint("CK_ClinicServices_ValidDuration", "[DurationMinutes] BETWEEN 1 AND 1440");
+
+                            t.HasCheckConstraint("CK_ClinicServices_ValidType", "[Type] IN (0, 1)");
+                        });
+                });
+
+            modelBuilder.Entity("VeterinaryClinic.Domain.Entities.ClinicWorkingHours", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Day")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Day", "StartTime")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ClinicWorkingHours_ActiveDayStart")
+                        .HasFilter("[IsActive] = 1");
+
+                    b.ToTable("ClinicWorkingHours", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ClinicWorkingHours_ValidDay", "[Day] BETWEEN 0 AND 6");
+
+                            t.HasCheckConstraint("CK_ClinicWorkingHours_ValidInterval", "[StartTime] < [EndTime]");
+                        });
+                });
+
             modelBuilder.Entity("VeterinaryClinic.Domain.Entities.CoOwnershipRequest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -299,6 +369,80 @@ namespace VeterinaryClinic.Web.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("VeterinaryClinic.Domain.Entities.DoctorAbsence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DoctorId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset>("EndsAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset>("StartsAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId", "StartsAtUtc")
+                        .HasDatabaseName("IX_DoctorAbsences_DoctorStart");
+
+                    b.ToTable("DoctorAbsences", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DoctorAbsences_ReasonNotEmpty", "LEN(LTRIM(RTRIM([Reason]))) > 0");
+
+                            t.HasCheckConstraint("CK_DoctorAbsences_ValidInterval", "[StartsAtUtc] < [EndsAtUtc]");
+                        });
+                });
+
+            modelBuilder.Entity("VeterinaryClinic.Domain.Entities.DoctorWorkingHours", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Day")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DoctorId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId", "Day", "StartTime")
+                        .IsUnique()
+                        .HasDatabaseName("IX_DoctorWorkingHours_ActiveDoctorDayStart")
+                        .HasFilter("[IsActive] = 1");
+
+                    b.ToTable("DoctorWorkingHours", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DoctorWorkingHours_ValidDay", "[Day] BETWEEN 0 AND 6");
+
+                            t.HasCheckConstraint("CK_DoctorWorkingHours_ValidInterval", "[StartTime] < [EndTime]");
+                        });
+                });
+
             modelBuilder.Entity("VeterinaryClinic.Domain.Entities.PrimaryOwnerChange", b =>
                 {
                     b.Property<Guid>("Id")
@@ -346,6 +490,57 @@ namespace VeterinaryClinic.Web.Data.Migrations
                             t.HasCheckConstraint("CK_PrimaryOwnerChanges_DifferentOwners", "[PreviousOwnerId] <> [NewOwnerId]");
 
                             t.HasCheckConstraint("CK_PrimaryOwnerChanges_ReasonNotEmpty", "LEN(LTRIM(RTRIM([Reason]))) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("VeterinaryClinic.Domain.Entities.WorkingHoursException", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("DoctorId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<TimeOnly?>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsClosed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<TimeOnly?>("StartTime")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("Date", "DoctorId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_WorkingHoursExceptions_ActiveClosedDay")
+                        .HasFilter("[IsActive] = 1 AND [IsClosed] = 1");
+
+                    b.HasIndex("Date", "DoctorId", "StartTime")
+                        .IsUnique()
+                        .HasDatabaseName("IX_WorkingHoursExceptions_ActiveOpenStart")
+                        .HasFilter("[IsActive] = 1 AND [IsClosed] = 0");
+
+                    b.ToTable("WorkingHoursExceptions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkingHoursExceptions_ReasonNotEmpty", "LEN(LTRIM(RTRIM([Reason]))) > 0");
+
+                            t.HasCheckConstraint("CK_WorkingHoursExceptions_ValidHours", "([IsClosed] = 1 AND [StartTime] IS NULL AND [EndTime] IS NULL) OR ([IsClosed] = 0 AND [StartTime] IS NOT NULL AND [EndTime] IS NOT NULL AND [StartTime] < [EndTime])");
                         });
                 });
 
@@ -515,6 +710,24 @@ namespace VeterinaryClinic.Web.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("VeterinaryClinic.Domain.Entities.DoctorAbsence", b =>
+                {
+                    b.HasOne("VeterinaryClinic.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("VeterinaryClinic.Domain.Entities.DoctorWorkingHours", b =>
+                {
+                    b.HasOne("VeterinaryClinic.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("VeterinaryClinic.Domain.Entities.PrimaryOwnerChange", b =>
                 {
                     b.HasOne("VeterinaryClinic.Domain.Entities.Animal", null)
@@ -540,6 +753,14 @@ namespace VeterinaryClinic.Web.Data.Migrations
                         .HasForeignKey("PreviousOwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("VeterinaryClinic.Domain.Entities.WorkingHoursException", b =>
+                {
+                    b.HasOne("VeterinaryClinic.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 #pragma warning restore 612, 618
         }

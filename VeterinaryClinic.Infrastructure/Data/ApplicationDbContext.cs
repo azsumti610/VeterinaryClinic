@@ -18,15 +18,21 @@ namespace VeterinaryClinic.Infrastructure.Data
         => Set<CoOwnershipRequest>();
         public DbSet<PrimaryOwnerChange> PrimaryOwnerChanges
         => Set<PrimaryOwnerChange>();
+        public DbSet<ClinicService> ClinicServices
+        => Set<ClinicService>();
+        public DbSet<ClinicWorkingHours> ClinicWorkingHours
+            => Set<ClinicWorkingHours>();
+        public DbSet<DoctorWorkingHours> DoctorWorkingHours
+            => Set<DoctorWorkingHours>();
+        public DbSet<DoctorAbsence> DoctorAbsences
+            => Set<DoctorAbsence>();
+        public DbSet<WorkingHoursException> WorkingHoursExceptions
+            => Set<WorkingHoursException>();
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
-            builder.ApplyConfiguration(
-                new AnimalOwnershipConfiguration());
-            builder.ApplyConfiguration(
-                new PrimaryOwnerChangeConfiguration());
-            builder.ApplyConfiguration(
-           new CoOwnershipRequestConfiguration());
+            builder.ApplyConfigurationsFromAssembly(
+                typeof(ApplicationDbContext).Assembly);
         }
     }
 
