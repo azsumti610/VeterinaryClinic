@@ -1,0 +1,95 @@
+﻿@using System.Globalization
+@model System.Collections.Generic.IReadOnlyList<VeterinaryClinic.Application.DTOs.ClinicWorkingHoursDto>
+
+@{
+    ViewData["Title"] = "Работно време на клиниката";
+}
+
+<h1>Работно време на клиниката</h1>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">
+        @successMessage
+    </div>
+}
+
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">
+        @errorMessage
+    </div>
+}
+
+<p class="text-muted">
+    Това е редовното седмично работно време.
+    За един ден може да има няколко незастъпващи се интервала.
+</p>
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">
+        Добави интервал
+    </a>
+</p>
+
+@if (Model.Count == 0)
+{
+    <p>Няма добавени работни интервали.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Ден</th>
+                    <th>От</th>
+                    <th>До</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var hours in Model)
+                {
+                    <tr>
+                        <td>
+                            @CultureInfo.GetCultureInfo("bg-BG").DateTimeFormat.GetDayName(hours.Day)
+                        </td>
+                        <td>@hours.StartTime.ToString("HH:mm")</td>
+                        <td>@hours.EndTime.ToString("HH:mm")</td>
+                        <td>
+                            <span class="badge @(hours.IsActive ? "bg-success" : "bg-secondary")">
+                                @(hours.IsActive ? "Активен" : "Неактивен")
+                            </span>
+                        </td>
+                        <td>
+                            <a asp-action="Edit"
+                               asp-route-id="@hours.Id"
+                               class="btn btn-sm btn-outline-primary mb-1">
+                                Редактирай
+                            </a>
+
+                            <form asp-action="SetActive"
+                                  method="post"
+                                  class="d-inline">
+                                <input type="hidden"
+                                       name="id"
+                                       value="@hours.Id" />
+
+                                <input type="hidden"
+                                       name="isActive"
+                                       value="@(hours.IsActive ? "false" : "true")" />
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-secondary mb-1">
+                                    @(hours.IsActive ? "Деактивирай" : "Активирай")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
