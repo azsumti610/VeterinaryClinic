@@ -10,6 +10,7 @@ using ClinicDbContext = VeterinaryClinic.Infrastructure.Data.ApplicationDbContex
 using ClinicUser = VeterinaryClinic.Infrastructure.Identity.ApplicationUser;
 using VeterinaryClinic.Application.Users;
 using VeterinaryClinic.Web.Identity;
+using VeterinaryClinic.Infrastructure;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -42,6 +43,9 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IPrimaryOwnershipService,
     VeterinaryClinic.Infrastructure.Services.PrimaryOwnershipService>();
+builder.Services.AddScoped<
+    IClinicServiceAdministrationService,
+    ClinicServiceAdministrationService>();
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 {
     options.ValidationInterval = TimeSpan.Zero;

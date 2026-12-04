@@ -1,0 +1,79 @@
+﻿@model VeterinaryClinic.Application.DTOs.SaveClinicServiceDto
+
+@{
+    ViewData["Title"] = "Редактиране на услуга";
+    var serviceId = ViewData["ServiceId"];
+}
+
+<h1>Редактиране на услуга</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Edit"
+              asp-route-id="@serviceId"
+              method="post">
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Type" class="form-label"></label>
+                <select asp-for="Type" class="form-select">
+                    <option value="0">Обща услуга</option>
+                    <option value="1">Операция</option>
+                </select>
+                <span asp-validation-for="Type"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="DurationMinutes"
+                       class="form-label"></label>
+                <input asp-for="DurationMinutes"
+                       class="form-control"
+                       type="number"
+                       min="1"
+                       max="1440"
+                       step="1" />
+                <span asp-validation-for="DurationMinutes"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="BufferMinutes"
+                       class="form-label"></label>
+                <input asp-for="BufferMinutes"
+                       class="form-control"
+                       type="number"
+                       min="0"
+                       max="1439"
+                       step="1" />
+                <span asp-validation-for="BufferMinutes"
+                      class="text-danger"></span>
+            </div>
+
+            <p class="text-muted">
+                Буферът се запазва след услугата.
+                За операция автоматично се изисква одобрение.
+            </p>
+
+            <button type="submit" class="btn btn-primary">
+                Запази
+            </button>
+
+            <a asp-action="Index" class="btn btn-secondary">
+                Назад
+            </a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

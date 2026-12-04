@@ -1,0 +1,97 @@
+﻿@model System.Collections.Generic.IReadOnlyList<VeterinaryClinic.Application.DTOs.ClinicServiceDto>
+
+@{
+    ViewData["Title"] = "Услуги";
+}
+
+<h1>Услуги</h1>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">
+        @successMessage
+    </div>
+}
+
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">
+        @errorMessage
+    </div>
+}
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">
+        Добави услуга
+    </a>
+</p>
+
+@if (Model.Count == 0)
+{
+    <p>Няма добавени услуги.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Наименование</th>
+                    <th>Вид</th>
+                    <th>Продължителност</th>
+                    <th>Буфер</th>
+                    <th>Общо заето време</th>
+                    <th>Изисква одобрение</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var service in Model)
+                {
+                    <tr>
+                        <td>@service.Name</td>
+                        <td>
+                            @(service.Type == VeterinaryClinic.Domain.Entities.ClinicServiceType.Surgery
+                                ? "Операция"
+                                : "Обща услуга")
+                        </td>
+                        <td>@service.DurationMinutes мин.</td>
+                        <td>@service.BufferMinutes мин.</td>
+                        <td>@service.TotalOccupiedMinutes мин.</td>
+                        <td>@(service.RequiresApproval ? "Да" : "Не")</td>
+                        <td>
+                            <span class="badge @(service.IsActive ? "bg-success" : "bg-secondary")">
+                                @(service.IsActive ? "Активна" : "Неактивна")
+                            </span>
+                        </td>
+                        <td>
+                            <a asp-action="Edit"
+                               asp-route-id="@service.Id"
+                               class="btn btn-sm btn-outline-primary mb-1">
+                                Редактирай
+                            </a>
+
+                            <form asp-action="SetActive"
+                                  method="post"
+                                  class="d-inline">
+                                <input type="hidden"
+                                       name="id"
+                                       value="@service.Id" />
+
+                                <input type="hidden"
+                                       name="isActive"
+                                       value="@(service.IsActive ? "false" : "true")" />
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-secondary mb-1">
+                                    @(service.IsActive ? "Деактивирай" : "Активирай")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
