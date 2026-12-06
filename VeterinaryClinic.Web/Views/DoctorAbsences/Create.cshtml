@@ -1,0 +1,37 @@
+﻿@model VeterinaryClinic.Application.DTOs.SaveDoctorAbsenceDto
+
+@{
+    ViewData["Title"] = "Добавяне на отсъствие";
+    var doctorId = ViewData["DoctorId"];
+}
+
+<h1>Добавяне на отсъствие</h1>
+
+<p>
+    Лекар: <strong>@ViewData["DoctorUserName"]</strong>
+</p>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create"
+              asp-route-doctorId="@doctorId"
+              method="post">
+            <partial name="_DoctorAbsenceForm"
+                     model="Model" />
+
+            <button type="submit" class="btn btn-primary">
+                Добави
+            </button>
+
+            <a asp-action="Index"
+               asp-route-doctorId="@doctorId"
+               class="btn btn-secondary">
+                Назад
+            </a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

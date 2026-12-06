@@ -52,6 +52,10 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IDoctorWorkingHoursService,
     DoctorWorkingHoursService>();
+builder.Services.AddScoped<
+    IDoctorAbsenceService,
+    DoctorAbsenceService>();
+builder.Services.AddSingleton<ClinicTimeZone>();
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 {
     options.ValidationInterval = TimeSpan.Zero;

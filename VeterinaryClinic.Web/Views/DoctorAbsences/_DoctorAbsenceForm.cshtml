@@ -1,0 +1,52 @@
+﻿@model VeterinaryClinic.Application.DTOs.SaveDoctorAbsenceDto
+
+<div asp-validation-summary="ModelOnly"
+     class="text-danger"></div>
+
+<div class="mb-3">
+    <label asp-for="StartsAtLocal" class="form-label"></label>
+
+    <input asp-for="StartsAtLocal"
+           asp-format="{0:yyyy-MM-ddTHH:mm}"
+           type="datetime-local"
+           step="60"
+           class="form-control" />
+
+    <span asp-validation-for="StartsAtLocal"
+          class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="EndsAtLocal" class="form-label"></label>
+
+    <input asp-for="EndsAtLocal"
+           asp-format="{0:yyyy-MM-ddTHH:mm}"
+           type="datetime-local"
+           step="60"
+           class="form-control" />
+
+    <span asp-validation-for="EndsAtLocal"
+          class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Reason" class="form-label"></label>
+
+    <textarea asp-for="Reason"
+              class="form-control"
+              rows="4"
+              maxlength="1000"></textarea>
+
+    <span asp-validation-for="Reason"
+          class="text-danger"></span>
+</div>
+
+<p class="text-muted">
+    Въведи датите и часовете в местното време на клиниката — България.
+    Не ги преобразувай ръчно в UTC.
+</p>
+
+<p class="text-muted">
+    Ако браузърът показва AM/PM:
+    12:00 PM е обяд, а 12:00 AM е полунощ.
+</p>
