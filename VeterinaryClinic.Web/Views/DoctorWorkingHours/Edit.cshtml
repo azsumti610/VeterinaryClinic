@@ -1,0 +1,38 @@
+﻿@model VeterinaryClinic.Application.DTOs.SaveDoctorWorkingHoursDto
+
+@{
+    ViewData["Title"] = "Редактиране на лекарски интервал";
+    var doctorId = ViewData["DoctorId"];
+    var workingHoursId = ViewData["WorkingHoursId"];
+}
+
+<h1>Редактиране на лекарски интервал</h1>
+
+<p>
+    Лекар: <strong>@ViewData["DoctorUserName"]</strong>
+</p>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Edit"
+              asp-route-id="@workingHoursId"
+              method="post">
+            <partial name="_DoctorWorkingHoursForm"
+                     model="Model" />
+
+            <button type="submit" class="btn btn-primary">
+                Запази
+            </button>
+
+            <a asp-action="Index"
+               asp-route-doctorId="@doctorId"
+               class="btn btn-secondary">
+                Назад
+            </a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

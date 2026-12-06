@@ -49,6 +49,9 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IClinicWorkingHoursAdministrationService,
     ClinicWorkingHoursAdministrationService>();
+builder.Services.AddScoped<
+    IDoctorWorkingHoursService,
+    DoctorWorkingHoursService>();
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 {
     options.ValidationInterval = TimeSpan.Zero;

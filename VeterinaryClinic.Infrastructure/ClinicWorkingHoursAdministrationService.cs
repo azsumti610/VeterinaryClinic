@@ -240,6 +240,45 @@ public sealed class ClinicWorkingHoursAdministrationService
                 && hours.EndTime > startTime,
             cancellationToken);
     }
+    private async Task<bool> AreActiveDoctorHoursCoveredAsync(
+    CancellationToken cancellationToken)
+    {
+        var doctorIntervals = await _dbContext.DoctorWorkingHours
+            .AsNoTracking()
+            .Where(hours => hours.IsActive)
+            .Select(hours => new
+            {
+                hours.Day,
+                hours.StartTime,
+                hours.EndTime
+            })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        if (doctorIntervals.Count == 0)
+        {
+            return true;
+        }
+
+        var clinicHours = await _dbContext.ClinicWorkingHours
+            .AsNoTracking()
+            .Where(hours => hours.IsActive)
+            .ToListAsync(cancellationToken);
+
+        foreach (var interval in doctorIntervals)
+        {
+            if (!WorkingHoursCoverage.Covers(
+                clinicHours,
+                interval.Day,
+                interval.StartTime,
+                interval.EndTime))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private async Task<ClinicWorkingHoursOperationResult>
         ExecuteAdminWriteAsync(
@@ -288,6 +327,17 @@ public sealed class ClinicWorkingHoursAdministrationService
             }
 
             await _dbContext.SaveChangesAsync(cancellationToken);
+
+            if (!await AreActiveDoctorHoursCoveredAsync(cancellationToken))
+            {
+                await transaction.RollbackAsync(cancellationToken);
+
+                _dbContext.ChangeTracker.Clear();
+
+                return Failure(
+                    "Промяната не е разрешена, защото оставя активен лекарски график извън работното време на клиниката. " +
+                    "Първо коригирай или деактивирай засегнатите лекарски интервали.");
+            }
 
             await transaction.CommitAsync(cancellationToken);
 
