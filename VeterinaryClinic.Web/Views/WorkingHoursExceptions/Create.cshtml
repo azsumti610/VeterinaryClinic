@@ -1,0 +1,37 @@
+﻿@model VeterinaryClinic.Application.DTOs.SaveWorkingHoursExceptionDto
+
+@{
+    ViewData["Title"] = "Добавяне на изключение";
+    var doctorId = ViewData["DoctorId"] as string;
+}
+
+<h1>Добавяне на изключение</h1>
+
+<p>
+    Обхват: <strong>@ViewData["ScopeTitle"]</strong>
+</p>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create"
+              asp-route-doctorId="@doctorId"
+              method="post">
+            <partial name="_WorkingHoursExceptionForm"
+                     model="Model" />
+
+            <button type="submit" class="btn btn-primary">
+                Добави
+            </button>
+
+            <a asp-action="Index"
+               asp-route-doctorId="@doctorId"
+               class="btn btn-secondary">
+                Назад
+            </a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
