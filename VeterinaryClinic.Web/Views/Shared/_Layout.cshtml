@@ -45,6 +45,18 @@
                                 </a>
                             </li>
                         }
+                        @if (User.IsInRole("Admin")
+                         || User.IsInRole("Doctor")
+                         || User.IsInRole("Owner"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark"
+                                   asp-controller="Availability"
+                                   asp-action="Index">
+                                    Свободни часове
+                                </a>
+                            </li>
+                        }
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>

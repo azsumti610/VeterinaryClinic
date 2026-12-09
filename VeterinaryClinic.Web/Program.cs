@@ -58,6 +58,9 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IWorkingHoursExceptionService,
     WorkingHoursExceptionService>();
+builder.Services.AddScoped<
+    IAvailabilityService,
+    AvailabilityService>();
 builder.Services.AddSingleton<ClinicTimeZone>();
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 {

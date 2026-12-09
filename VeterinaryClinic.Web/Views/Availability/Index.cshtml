@@ -1,0 +1,168 @@
+﻿@using System.Linq
+@model VeterinaryClinic.Web.ViewModels.AvailabilityIndexViewModel
+
+@{
+    ViewData["Title"] = "Свободни часове";
+
+    var selectedService = Model.Services.FirstOrDefault(
+        service => service.Id == Model.Query.ServiceId);
+}
+
+<h1>Свободни часове</h1>
+
+<p class="text-muted">
+    Избери услуга, дата и по желание конкретен лекар.
+    Всички часове са в местното време на клиниката — България.
+</p>
+
+<div class="alert alert-info">
+    Показаните часове са възможни начални часове.
+    Търсенето не създава резервация.
+</div>
+
+<form asp-action="Index" method="get" class="mb-4">
+    <input type="hidden" name="search" value="true" />
+
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger"></div>
+
+    <div class="row g-3">
+        <div class="col-md-5">
+            <label asp-for="Query.ServiceId"
+                   class="form-label"></label>
+
+            <select asp-for="Query.ServiceId"
+                    class="form-select">
+                <option value="@System.Guid.Empty">
+                    -- Избери услуга --
+                </option>
+
+                @foreach (var service in Model.Services)
+                {
+                    <option value="@service.Id">
+                        @service.Name
+                        (@service.DurationMinutes мин. + @service.BufferMinutes мин. буфер)
+                    </option>
+                }
+            </select>
+
+            <span asp-validation-for="Query.ServiceId"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="col-md-3">
+            <label asp-for="Query.Date"
+                   class="form-label"></label>
+
+            <input asp-for="Query.Date"
+                   asp-format="{0:yyyy-MM-dd}"
+                   type="date"
+                   class="form-control" />
+
+            <span asp-validation-for="Query.Date"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="col-md-4">
+            <label asp-for="Query.DoctorId"
+                   class="form-label"></label>
+
+            <select asp-for="Query.DoctorId"
+                    class="form-select">
+                <option value="">Всички активни лекари</option>
+
+                @foreach (var doctor in Model.Doctors)
+                {
+                    <option value="@doctor.DoctorId">
+                        @doctor.UserName
+                    </option>
+                }
+            </select>
+
+            <span asp-validation-for="Query.DoctorId"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary">
+                Търси свободни часове
+            </button>
+        </div>
+    </div>
+</form>
+
+@if (Model.Services.Count == 0)
+{
+    <div class="alert alert-warning">
+        Няма налични активни услуги.
+    </div>
+}
+
+@if (Model.Doctors.Count == 0)
+{
+    <div class="alert alert-warning">
+        Няма налични активни лекари.
+    </div>
+}
+
+@if (Model.HasSearched && ViewData.ModelState.IsValid)
+{
+    @if (selectedService is not null)
+    {
+        <h2 class="h4">@selectedService.Name</h2>
+
+        <p>
+            Продължителност:
+            <strong>@selectedService.DurationMinutes мин.</strong>
+            · Буфер:
+            <strong>@selectedService.BufferMinutes мин.</strong>
+            · Общо заето време:
+            <strong>@selectedService.TotalOccupiedMinutes мин.</strong>
+        </p>
+    }
+
+    @if (Model.Slots.Count == 0)
+    {
+        <div class="alert alert-info">
+            Няма свободни часове за избраните условия.
+        </div>
+    }
+    else
+    {
+        <p>Намерени възможни часове: <strong>@Model.Slots.Count</strong></p>
+
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>Лекар</th>
+                        <th>Начало</th>
+                        <th>Край на услугата</th>
+                        <th>Заето до с буфера</th>
+                        <th>Изисква одобрение</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var slot in Model.Slots)
+                    {
+                        <tr>
+                            <td>@slot.DoctorUserName</td>
+                            <td>
+                                @slot.StartsAtLocal.ToString("dd.MM.yyyy HH:mm")
+                            </td>
+                            <td>@slot.EndsAtLocal.ToString("HH:mm")</td>
+                            <td>@slot.OccupiedUntilLocal.ToString("HH:mm")</td>
+                            <td>
+                                @(slot.RequiresApproval ? "Да" : "Не")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
