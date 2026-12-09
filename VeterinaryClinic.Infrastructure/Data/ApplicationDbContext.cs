@@ -28,6 +28,11 @@ namespace VeterinaryClinic.Infrastructure.Data
             => Set<DoctorAbsence>();
         public DbSet<WorkingHoursException> WorkingHoursExceptions
             => Set<WorkingHoursException>();
+        public DbSet<Appointment> Appointments
+    => Set<Appointment>();
+
+        public DbSet<AppointmentChange> AppointmentChanges
+            => Set<AppointmentChange>();
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

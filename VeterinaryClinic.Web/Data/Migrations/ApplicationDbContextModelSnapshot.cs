@@ -243,6 +243,187 @@ namespace VeterinaryClinic.Web.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("VeterinaryClinic.Domain.Entities.Appointment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AnimalId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BookedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("BufferMinutesSnapshot")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DoctorId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("DurationMinutesSnapshot")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("EndsAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("LastChangedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("OccupiedUntilUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ServiceNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ServiceTypeSnapshot")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("StartsAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookedByUserId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("AnimalId", "StartsAtUtc")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Appointments_AnimalStart")
+                        .HasFilter("[Status] <> 2 AND [Status] <> 3");
+
+                    b.HasIndex("DoctorId", "StartsAtUtc")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Appointments_DoctorStart")
+                        .HasFilter("[Status] <> 2 AND [Status] <> 3");
+
+                    b.ToTable("Appointments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Appointments_EndMatchesDuration", "[EndsAtUtc] = DATEADD(minute, [DurationMinutesSnapshot], [StartsAtUtc])");
+
+                            t.HasCheckConstraint("CK_Appointments_NameNotEmpty", "LEN(LTRIM(RTRIM([ServiceNameSnapshot]))) > 0");
+
+                            t.HasCheckConstraint("CK_Appointments_OccupiedUntilMatchesBuffer", "[OccupiedUntilUtc] = DATEADD(minute, [BufferMinutesSnapshot], [EndsAtUtc])");
+
+                            t.HasCheckConstraint("CK_Appointments_ValidBuffer", "[BufferMinutesSnapshot] >= 0 AND CAST([DurationMinutesSnapshot] AS bigint) + CAST([BufferMinutesSnapshot] AS bigint) <= 1440");
+
+                            t.HasCheckConstraint("CK_Appointments_ValidDates", "[CreatedAtUtc] < [StartsAtUtc] AND [LastChangedAtUtc] >= [CreatedAtUtc]");
+
+                            t.HasCheckConstraint("CK_Appointments_ValidDuration", "[DurationMinutesSnapshot] BETWEEN 1 AND 1440");
+
+                            t.HasCheckConstraint("CK_Appointments_ValidServiceType", "[ServiceTypeSnapshot] IN (0, 1)");
+
+                            t.HasCheckConstraint("CK_Appointments_ValidStatus", "[Status] BETWEEN 0 AND 7");
+                        });
+                });
+
+            modelBuilder.Entity("VeterinaryClinic.Domain.Entities.AppointmentChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AppointmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ChangedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ChangedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("NewDoctorId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset>("NewEndsAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("NewOccupiedUntilUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("NewStartsAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("NewStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PreviousDoctorId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset?>("PreviousEndsAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("PreviousOccupiedUntilUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("PreviousStartsAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("PreviousStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangedByUserId");
+
+                    b.HasIndex("NewDoctorId");
+
+                    b.HasIndex("PreviousDoctorId");
+
+                    b.HasIndex("AppointmentId", "ChangedAtUtc")
+                        .HasDatabaseName("IX_AppointmentChanges_AppointmentDate");
+
+                    b.ToTable("AppointmentChanges", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AppointmentChanges_PreviousState", "([Type] = 0 AND [PreviousStatus] IS NULL AND [PreviousDoctorId] IS NULL AND [PreviousStartsAtUtc] IS NULL AND [PreviousEndsAtUtc] IS NULL AND [PreviousOccupiedUntilUtc] IS NULL) OR ([Type] <> 0 AND [PreviousStatus] IS NOT NULL AND [PreviousDoctorId] IS NOT NULL AND [PreviousStartsAtUtc] IS NOT NULL AND [PreviousEndsAtUtc] IS NOT NULL AND [PreviousOccupiedUntilUtc] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_AppointmentChanges_ReasonNotEmpty", "LEN(LTRIM(RTRIM([Reason]))) > 0");
+
+                            t.HasCheckConstraint("CK_AppointmentChanges_ValidNewInterval", "[NewStartsAtUtc] < [NewEndsAtUtc] AND [NewEndsAtUtc] <= [NewOccupiedUntilUtc]");
+
+                            t.HasCheckConstraint("CK_AppointmentChanges_ValidNewStatus", "[NewStatus] BETWEEN 0 AND 7");
+
+                            t.HasCheckConstraint("CK_AppointmentChanges_ValidPreviousInterval", "[PreviousStartsAtUtc] IS NULL OR ([PreviousStartsAtUtc] < [PreviousEndsAtUtc] AND [PreviousEndsAtUtc] <= [PreviousOccupiedUntilUtc])");
+
+                            t.HasCheckConstraint("CK_AppointmentChanges_ValidPreviousStatus", "[PreviousStatus] IS NULL OR [PreviousStatus] BETWEEN 0 AND 7");
+
+                            t.HasCheckConstraint("CK_AppointmentChanges_ValidType", "[Type] BETWEEN 0 AND 8");
+                        });
+                });
+
             modelBuilder.Entity("VeterinaryClinic.Domain.Entities.ClinicService", b =>
                 {
                     b.Property<Guid>("Id")
@@ -682,6 +863,59 @@ namespace VeterinaryClinic.Web.Data.Migrations
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("VeterinaryClinic.Domain.Entities.Appointment", b =>
+                {
+                    b.HasOne("VeterinaryClinic.Domain.Entities.Animal", null)
+                        .WithMany()
+                        .HasForeignKey("AnimalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VeterinaryClinic.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("BookedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VeterinaryClinic.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VeterinaryClinic.Domain.Entities.ClinicService", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("VeterinaryClinic.Domain.Entities.AppointmentChange", b =>
+                {
+                    b.HasOne("VeterinaryClinic.Domain.Entities.Appointment", null)
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VeterinaryClinic.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VeterinaryClinic.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("NewDoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VeterinaryClinic.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("PreviousDoctorId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("VeterinaryClinic.Domain.Entities.CoOwnershipRequest", b =>
