@@ -219,6 +219,24 @@ public sealed class AvailabilityService : IAvailabilityService
 
         var absencesByDoctor = absences
             .ToLookup(absence => absence.DoctorId);
+        var activeAppointments = await _dbContext.Appointments
+    .AsNoTracking()
+    .Where(appointment =>
+        doctorIds.Contains(appointment.DoctorId)
+        && appointment.Status != AppointmentStatus.Cancelled
+        && appointment.Status != AppointmentStatus.Rejected
+        && appointment.StartsAtUtc < rangeEnd
+        && appointment.OccupiedUntilUtc > rangeStart)
+    .Select(appointment => new
+    {
+        appointment.DoctorId,
+        appointment.StartsAtUtc,
+        appointment.OccupiedUntilUtc
+    })
+    .ToListAsync(cancellationToken);
+
+        var appointmentsByDoctor = activeAppointments
+            .ToLookup(item => item.DoctorId);
 
         var slots = new List<AvailableSlotDto>();
         var now = DateTimeOffset.UtcNow;
@@ -246,9 +264,14 @@ public sealed class AvailabilityService : IAvailabilityService
                     doctorIntervals);
 
             var blockedIntervals = absencesByDoctor[doctor.DoctorId]
-                .Select(absence => new AvailabilityInterval(
-                    absence.StartsAtUtc,
-                    absence.EndsAtUtc));
+     .Select(absence => new AvailabilityInterval(
+         absence.StartsAtUtc,
+         absence.EndsAtUtc))
+     .Concat(
+         appointmentsByDoctor[doctor.DoctorId]
+             .Select(appointment => new AvailabilityInterval(
+                 appointment.StartsAtUtc,
+                 appointment.OccupiedUntilUtc)));
 
             var freeIntervals =
                 AvailabilityIntervalCalculator.Subtract(

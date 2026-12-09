@@ -1,0 +1,140 @@
+﻿@model VeterinaryClinic.Web.ViewModels.CreateAppointmentViewModel
+
+@{
+    ViewData["Title"] = "Нова резервация";
+}
+
+<h1>Нова резервация</h1>
+
+<p class="text-muted">
+    Всички часове са в местното време на клиниката — България.
+    За планирана операция резервацията ще чака одобрение.
+</p>
+
+@if (Model.Animals.Count == 0)
+{
+    <div class="alert alert-warning">
+        Няма активни животни, за които можеш да запазиш час.
+    </div>
+    <a asp-action="Index" class="btn btn-secondary">Назад</a>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-6">
+            <form asp-action="Create" method="post">
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.AnimalId"
+                           class="form-label"></label>
+
+                    <select asp-for="Input.AnimalId"
+                            class="form-select">
+                        <option value="@System.Guid.Empty">
+                            -- Избери животно --
+                        </option>
+
+                        @foreach (var animal in Model.Animals)
+                        {
+                            <option value="@animal.AnimalId">
+                                @animal.Name (@animal.Species)
+                            </option>
+                        }
+                    </select>
+
+                    <span asp-validation-for="Input.AnimalId"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.ServiceId"
+                           class="form-label"></label>
+
+                    <select asp-for="Input.ServiceId"
+                            class="form-select">
+                        <option value="@System.Guid.Empty">
+                            -- Избери услуга --
+                        </option>
+
+                        @foreach (var service in Model.Services)
+                        {
+                            <option value="@service.Id">
+                                @service.Name
+                                (@service.DurationMinutes мин. + @service.BufferMinutes мин. буфер)
+                            </option>
+                        }
+                    </select>
+
+                    <span asp-validation-for="Input.ServiceId"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.DoctorId"
+                           class="form-label"></label>
+
+                    <select asp-for="Input.DoctorId"
+                            class="form-select">
+                        <option value="">-- Избери лекар --</option>
+
+                        @foreach (var doctor in Model.Doctors)
+                        {
+                            <option value="@doctor.DoctorId">
+                                @doctor.UserName
+                            </option>
+                        }
+                    </select>
+
+                    <span asp-validation-for="Input.DoctorId"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.StartsAtLocal"
+                           class="form-label"></label>
+
+                    <input asp-for="Input.StartsAtLocal"
+                           asp-format="{0:yyyy-MM-ddTHH:mm}"
+                           type="datetime-local"
+                           step="60"
+                           class="form-control" />
+
+                    <span asp-validation-for="Input.StartsAtLocal"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.Notes"
+                           class="form-label"></label>
+
+                    <textarea asp-for="Input.Notes"
+                              class="form-control"
+                              rows="3"
+                              maxlength="1000"></textarea>
+
+                    <span asp-validation-for="Input.Notes"
+                          class="text-danger"></span>
+                </div>
+
+                <p class="text-muted">
+                    Ако браузърът показва AM/PM:
+                    12:00 PM е обяд, а 12:00 AM е полунощ.
+                </p>
+
+                <button type="submit" class="btn btn-primary">
+                    Запази час
+                </button>
+
+                <a asp-action="Index" class="btn btn-secondary">
+                    Назад
+                </a>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

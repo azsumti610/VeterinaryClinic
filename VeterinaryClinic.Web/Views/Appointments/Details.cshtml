@@ -1,0 +1,239 @@
+﻿@using VeterinaryClinic.Domain.Entities
+@model VeterinaryClinic.Application.DTOs.AppointmentDto
+
+@{
+    ViewData["Title"] = "Детайли за резервация";
+
+    string StatusLabel(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.PendingApproval => "Чака одобрение",
+        AppointmentStatus.Confirmed => "Потвърдена",
+        AppointmentStatus.Cancelled => "Отменена",
+        AppointmentStatus.Rejected => "Отказана",
+        AppointmentStatus.Arrived => "Пристигнал",
+        AppointmentStatus.InProgress => "В преглед",
+        AppointmentStatus.Completed => "Завършена",
+        AppointmentStatus.NoShow => "Неявяване",
+        _ => status.ToString()
+    };
+
+    string ChangeTypeLabel(AppointmentChangeType type) => type switch
+    {
+        AppointmentChangeType.Created => "Създадена",
+        AppointmentChangeType.Approved => "Одобрена",
+        AppointmentChangeType.Rejected => "Отказана",
+        AppointmentChangeType.Cancelled => "Отменена",
+        AppointmentChangeType.Rescheduled => "Преместена",
+        AppointmentChangeType.Arrived => "Пристигане",
+        AppointmentChangeType.VisitStarted => "Започнат преглед",
+        AppointmentChangeType.Completed => "Завършена",
+        AppointmentChangeType.NoShow => "Неявяване",
+        _ => type.ToString()
+    };
+}
+
+<h1>Детайли за резервация</h1>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">
+        @successMessage
+    </div>
+}
+
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">
+        @errorMessage
+    </div>
+}
+
+<dl class="row">
+    <dt class="col-sm-3">Статус</dt>
+    <dd class="col-sm-9"><strong>@StatusLabel(Model.Status)</strong></dd>
+
+    <dt class="col-sm-3">Животно</dt>
+    <dd class="col-sm-9">@Model.AnimalName</dd>
+
+    <dt class="col-sm-3">Услуга</dt>
+    <dd class="col-sm-9">
+        @Model.ServiceName
+        (@Model.DurationMinutes мин. + @Model.BufferMinutes мин. буфер)
+    </dd>
+
+    <dt class="col-sm-3">Лекар</dt>
+    <dd class="col-sm-9">@Model.DoctorUserName</dd>
+
+    <dt class="col-sm-3">Начало</dt>
+    <dd class="col-sm-9">
+        @Model.StartsAtLocal.ToString("dd.MM.yyyy HH:mm")
+    </dd>
+
+    <dt class="col-sm-3">Край на услугата</dt>
+    <dd class="col-sm-9">@Model.EndsAtLocal.ToString("HH:mm")</dd>
+
+    <dt class="col-sm-3">Заето до (с буфера)</dt>
+    <dd class="col-sm-9">@Model.OccupiedUntilLocal.ToString("HH:mm")</dd>
+
+    <dt class="col-sm-3">Записана от</dt>
+    <dd class="col-sm-9">
+        @Model.BookedByUserName
+        (@Model.CreatedAtLocal.ToString("dd.MM.yyyy HH:mm"))
+    </dd>
+</dl>
+
+<div class="mb-4 d-flex gap-2 flex-wrap">
+    @if (Model.CanCancelOrReschedule)
+    {
+        <a asp-action="Reschedule"
+           asp-route-id="@Model.Id"
+           class="btn btn-outline-primary">
+            Премести резервацията
+        </a>
+    }
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Към списъка
+    </a>
+</div>
+
+@if (Model.CanApproveOrReject)
+{
+    <div class="card mb-4 border-warning">
+        <div class="card-header">
+            Одобрение на планирана операция
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <form asp-action="Approve"
+                          asp-route-id="@Model.Id"
+                          method="post">
+                        <div class="mb-2">
+                            <label class="form-label">
+                                Причина / бележка за одобрение
+                            </label>
+                            <input type="text"
+                                   name="reason"
+                                   class="form-control"
+                                   maxlength="1000"
+                                   required />
+                        </div>
+                        <button type="submit" class="btn btn-success">
+                            Одобри
+                        </button>
+                    </form>
+                </div>
+
+                <div class="col-md-6">
+                    <form asp-action="Reject"
+                          asp-route-id="@Model.Id"
+                          method="post">
+                        <div class="mb-2">
+                            <label class="form-label">
+                                Причина за отказ
+                            </label>
+                            <input type="text"
+                                   name="reason"
+                                   class="form-control"
+                                   maxlength="1000"
+                                   required />
+                        </div>
+                        <button type="submit" class="btn btn-danger">
+                            Откажи заявката
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (Model.CanCancelOrReschedule)
+{
+    <div class="card mb-4">
+        <div class="card-header">
+            Отмяна на резервацията
+        </div>
+        <div class="card-body">
+            <form asp-action="Cancel"
+                  asp-route-id="@Model.Id"
+                  method="post">
+                <div class="mb-2">
+                    <label class="form-label">
+                        Причина за отмяната
+                    </label>
+                    <input type="text"
+                           name="reason"
+                           class="form-control"
+                           maxlength="1000"
+                           required />
+                </div>
+                <button type="submit" class="btn btn-outline-danger">
+                    Отмени резервацията
+                </button>
+            </form>
+        </div>
+    </div>
+}
+
+<h2 class="h4">История на промените</h2>
+
+@if (Model.History.Count == 0)
+{
+    <p>Няма записана история.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Кога</th>
+                    <th>Действие</th>
+                    <th>Автор</th>
+                    <th>Промяна</th>
+                    <th>Причина</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var entry in Model.History)
+                {
+                    <tr>
+                        <td>@entry.ChangedAtLocal.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@ChangeTypeLabel(entry.Type)</td>
+                        <td>@entry.ChangedByUserName</td>
+                        <td>
+                            @if (entry.PreviousStatus.HasValue)
+                            {
+                                <div>
+                                    Статус: @StatusLabel(entry.PreviousStatus.Value)
+                                    → @StatusLabel(entry.NewStatus)
+                                </div>
+                            }
+                            else
+                            {
+                                <div>Статус: @StatusLabel(entry.NewStatus)</div>
+                            }
+
+                            @if (entry.PreviousStartsAtLocal.HasValue
+                                && (entry.PreviousStartsAtLocal != entry.NewStartsAtLocal
+                                    || entry.PreviousDoctorUserName != entry.NewDoctorUserName))
+                            {
+                                <div>
+                                    Час/лекар:
+                                    @entry.PreviousStartsAtLocal.Value.ToString("dd.MM.yyyy HH:mm")
+                                    (@entry.PreviousDoctorUserName)
+                                    →
+                                    @entry.NewStartsAtLocal.ToString("dd.MM.yyyy HH:mm")
+                                    (@entry.NewDoctorUserName)
+                                </div>
+                            }
+                        </td>
+                        <td style="white-space: pre-wrap;">@entry.Reason</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

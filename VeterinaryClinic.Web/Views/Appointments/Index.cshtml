@@ -1,0 +1,112 @@
+﻿@using VeterinaryClinic.Domain.Entities
+@model System.Collections.Generic.IReadOnlyList<VeterinaryClinic.Application.DTOs.AppointmentDto>
+
+@{
+    ViewData["Title"] = "Резервации";
+
+    string StatusLabel(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.PendingApproval => "Чака одобрение",
+        AppointmentStatus.Confirmed => "Потвърдена",
+        AppointmentStatus.Cancelled => "Отменена",
+        AppointmentStatus.Rejected => "Отказана",
+        AppointmentStatus.Arrived => "Пристигнал",
+        AppointmentStatus.InProgress => "В преглед",
+        AppointmentStatus.Completed => "Завършена",
+        AppointmentStatus.NoShow => "Неявяване",
+        _ => status.ToString()
+    };
+
+    string StatusBadgeClass(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.PendingApproval => "bg-warning text-dark",
+        AppointmentStatus.Confirmed => "bg-success",
+        AppointmentStatus.Cancelled => "bg-secondary",
+        AppointmentStatus.Rejected => "bg-danger",
+        AppointmentStatus.Arrived => "bg-info text-dark",
+        AppointmentStatus.InProgress => "bg-primary",
+        AppointmentStatus.Completed => "bg-dark",
+        AppointmentStatus.NoShow => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+
+<h1>Резервации</h1>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">
+        @successMessage
+    </div>
+}
+
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">
+        @errorMessage
+    </div>
+}
+
+<p class="d-flex gap-2 flex-wrap">
+    <a asp-controller="Availability"
+       asp-action="Index"
+       class="btn btn-primary">
+        Търси свободни часове
+    </a>
+
+    @if (User.IsInRole("Admin") || User.IsInRole("Owner"))
+    {
+        <a asp-action="Create"
+           class="btn btn-outline-primary">
+            Нова резервация
+        </a>
+    }
+</p>
+
+@if (Model.Count == 0)
+{
+    <p>Няма намерени резервации.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Начало</th>
+                    <th>Животно</th>
+                    <th>Услуга</th>
+                    <th>Лекар</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>
+                            @item.StartsAtLocal.ToString("dd.MM.yyyy HH:mm")
+                            – @item.EndsAtLocal.ToString("HH:mm")
+                        </td>
+                        <td>@item.AnimalName</td>
+                        <td>@item.ServiceName</td>
+                        <td>@item.DoctorUserName</td>
+                        <td>
+                            <span class="badge @StatusBadgeClass(item.Status)">
+                                @StatusLabel(item.Status)
+                            </span>
+                        </td>
+                        <td>
+                            <a asp-action="Details"
+                               asp-route-id="@item.Id"
+                               class="btn btn-sm btn-outline-primary">
+                                Детайли
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

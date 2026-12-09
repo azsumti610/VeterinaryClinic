@@ -140,6 +140,10 @@
                         <th>Край на услугата</th>
                         <th>Заето до с буфера</th>
                         <th>Изисква одобрение</th>
+                        @if (User.IsInRole("Admin") || User.IsInRole("Owner"))
+                        {
+                            <th>Действие</th>
+                        }
                     </tr>
                 </thead>
                 <tbody>
@@ -155,6 +159,19 @@
                             <td>
                                 @(slot.RequiresApproval ? "Да" : "Не")
                             </td>
+                            @if (User.IsInRole("Admin") || User.IsInRole("Owner"))
+                            {
+                                <td>
+                                    <a asp-controller="Appointments"
+                                       asp-action="Create"
+                                       asp-route-serviceId="@slot.ServiceId"
+                                       asp-route-doctorId="@slot.DoctorId"
+                                       asp-route-startsAtLocal="@slot.StartsAtLocal.ToString("yyyy-MM-ddTHH:mm")"
+                                       class="btn btn-sm btn-primary">
+                                        Запази час
+                                    </a>
+                                </td>
+                            }
                         </tr>
                     }
                 </tbody>

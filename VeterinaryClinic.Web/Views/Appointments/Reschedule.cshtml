@@ -1,0 +1,99 @@
+﻿@model VeterinaryClinic.Web.ViewModels.RescheduleAppointmentViewModel
+
+@{
+    ViewData["Title"] = "Преместване на резервация";
+}
+
+<h1>Преместване на резервация</h1>
+
+@if (Model.Appointment is not null)
+{
+    <p class="text-muted">
+        Животно: <strong>@Model.Appointment.AnimalName</strong> ·
+        Услуга: <strong>@Model.Appointment.ServiceName</strong> ·
+        Текущ час:
+        <strong>@Model.Appointment.StartsAtLocal.ToString("dd.MM.yyyy HH:mm")</strong>
+    </p>
+
+    @if (Model.Appointment.RequiresApproval)
+    {
+        <div class="alert alert-warning">
+            Това е планирана операция — след преместването резервацията отново ще чака одобрение.
+        </div>
+    }
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Reschedule"
+              asp-route-id="@Model.AppointmentId"
+              method="post">
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Input.DoctorId"
+                       class="form-label"></label>
+
+                <select asp-for="Input.DoctorId"
+                        class="form-select">
+                    @foreach (var doctor in Model.Doctors)
+                    {
+                        <option value="@doctor.DoctorId">
+                            @doctor.UserName
+                        </option>
+                    }
+                </select>
+
+                <span asp-validation-for="Input.DoctorId"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Input.StartsAtLocal"
+                       class="form-label"></label>
+
+                <input asp-for="Input.StartsAtLocal"
+                       asp-format="{0:yyyy-MM-ddTHH:mm}"
+                       type="datetime-local"
+                       step="60"
+                       class="form-control" />
+
+                <span asp-validation-for="Input.StartsAtLocal"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Input.Reason"
+                       class="form-label"></label>
+
+                <textarea asp-for="Input.Reason"
+                          class="form-control"
+                          rows="3"
+                          maxlength="1000"></textarea>
+
+                <span asp-validation-for="Input.Reason"
+                      class="text-danger"></span>
+            </div>
+
+            <p class="text-muted">
+                Ако браузърът показва AM/PM:
+                12:00 PM е обяд, а 12:00 AM е полунощ.
+            </p>
+
+            <button type="submit" class="btn btn-primary">
+                Запази новия час
+            </button>
+
+            <a asp-action="Details"
+               asp-route-id="@Model.AppointmentId"
+               class="btn btn-secondary">
+                Назад
+            </a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
