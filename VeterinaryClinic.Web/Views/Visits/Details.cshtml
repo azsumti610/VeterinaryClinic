@@ -1,0 +1,110 @@
+﻿@using VeterinaryClinic.Domain.Entities
+@model VeterinaryClinic.Application.DTOs.VisitDto
+
+@{
+    ViewData["Title"] = "Детайли за посещение";
+}
+
+<h1>Детайли за посещение</h1>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">
+        @successMessage
+    </div>
+}
+
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">
+        @errorMessage
+    </div>
+}
+
+<dl class="row">
+    <dt class="col-sm-3">Вид</dt>
+    <dd class="col-sm-9">
+        @(Model.Type == VisitType.Emergency ? "Спешен прием" : "По резервация")
+    </dd>
+
+    <dt class="col-sm-3">Статус</dt>
+    <dd class="col-sm-9">
+        <strong>@(Model.Status == VisitStatus.Completed ? "Завършено" : "В ход")</strong>
+    </dd>
+
+    <dt class="col-sm-3">Животно</dt>
+    <dd class="col-sm-9">@Model.AnimalName</dd>
+
+    <dt class="col-sm-3">Лекар</dt>
+    <dd class="col-sm-9">@Model.DoctorUserName</dd>
+
+    <dt class="col-sm-3">Начало</dt>
+    <dd class="col-sm-9">@Model.StartedAtLocal.ToString("dd.MM.yyyy HH:mm")</dd>
+
+    @if (Model.CompletedAtLocal.HasValue)
+    {
+        <dt class="col-sm-3">Завършено на</dt>
+        <dd class="col-sm-9">
+            @Model.CompletedAtLocal.Value.ToString("dd.MM.yyyy HH:mm")
+        </dd>
+    }
+
+    @if (Model.ArrivalDelayMinutes.HasValue)
+    {
+        <dt class="col-sm-3">Закъснение</dt>
+        <dd class="col-sm-9">@Model.ArrivalDelayMinutes.Value мин.</dd>
+    }
+
+    <dt class="col-sm-3">Причина / оплакване</dt>
+    <dd class="col-sm-9" style="white-space: pre-wrap;">@Model.ChiefComplaint</dd>
+
+    @if (!string.IsNullOrWhiteSpace(Model.SummaryNotes))
+    {
+        <dt class="col-sm-3">Бележки при завършване</dt>
+        <dd class="col-sm-9" style="white-space: pre-wrap;">@Model.SummaryNotes</dd>
+    }
+</dl>
+
+<div class="mb-4 d-flex gap-2 flex-wrap">
+    @if (Model.AppointmentId.HasValue)
+    {
+        <a asp-controller="Appointments"
+           asp-action="Details"
+           asp-route-id="@Model.AppointmentId.Value"
+           class="btn btn-outline-primary">
+            Към резервацията
+        </a>
+    }
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Към всички посещения
+    </a>
+</div>
+
+@if (Model.CanComplete)
+{
+    <div class="card border-primary">
+        <div class="card-header">
+            Завършване на посещението
+        </div>
+        <div class="card-body">
+            <form asp-action="Complete"
+                  asp-route-id="@Model.Id"
+                  method="post">
+                <div class="mb-3">
+                    <label class="form-label">
+                        Кратки бележки (по желание)
+                    </label>
+                    <textarea name="summaryNotes"
+                              class="form-control"
+                              rows="4"
+                              maxlength="2000"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-success">
+                    Завърши посещението
+                </button>
+            </form>
+        </div>
+    </div>
+}

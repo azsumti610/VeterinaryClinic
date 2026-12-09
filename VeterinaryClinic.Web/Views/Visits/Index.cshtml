@@ -1,0 +1,80 @@
+﻿@using VeterinaryClinic.Domain.Entities
+@model System.Collections.Generic.IReadOnlyList<VeterinaryClinic.Application.DTOs.VisitDto>
+
+@{
+    ViewData["Title"] = "Посещения";
+}
+
+<h1>Посещения</h1>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">
+        @successMessage
+    </div>
+}
+
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">
+        @errorMessage
+    </div>
+}
+
+@if (User.IsInRole("Admin") || User.IsInRole("Doctor"))
+{
+    <p>
+        <a asp-action="Emergency" class="btn btn-danger">
+            Спешен прием (без резервация)
+        </a>
+    </p>
+}
+
+@if (Model.Count == 0)
+{
+    <p>Няма регистрирани посещения.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Начало</th>
+                    <th>Животно</th>
+                    <th>Лекар</th>
+                    <th>Вид</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var visit in Model)
+                {
+                    <tr>
+                        <td>@visit.StartedAtLocal.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@visit.AnimalName</td>
+                        <td>@visit.DoctorUserName</td>
+                        <td>
+                            <span class="badge @(visit.Type == VisitType.Emergency ? "bg-danger" : "bg-info text-dark")">
+                                @(visit.Type == VisitType.Emergency ? "Спешен прием" : "По резервация")
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge @(visit.Status == VisitStatus.Completed ? "bg-dark" : "bg-primary")">
+                                @(visit.Status == VisitStatus.Completed ? "Завършено" : "В ход")
+                            </span>
+                        </td>
+                        <td>
+                            <a asp-action="Details"
+                               asp-route-id="@visit.Id"
+                               class="btn btn-sm btn-outline-primary">
+                                Детайли
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -3,6 +3,7 @@
 
 @{
     ViewData["Title"] = "Детайли за резервация";
+    var visitId = ViewData["VisitId"] as System.Guid?;
 
     string StatusLabel(AppointmentStatus status) => status switch
     {
@@ -85,10 +86,20 @@
 <div class="mb-4 d-flex gap-2 flex-wrap">
     @if (Model.CanCancelOrReschedule)
     {
+
         <a asp-action="Reschedule"
            asp-route-id="@Model.Id"
            class="btn btn-outline-primary">
             Премести резервацията
+        </a>
+    }
+    @if (visitId.HasValue)
+    {
+        <a asp-controller="Visits"
+           asp-action="Details"
+           asp-route-id="@visitId.Value"
+           class="btn btn-primary">
+            Към посещението
         </a>
     }
 
@@ -173,6 +184,85 @@
                     Отмени резервацията
                 </button>
             </form>
+        </div>
+    </div>
+}
+@if ((User.IsInRole("Admin") || User.IsInRole("Doctor"))
+    && (Model.Status == AppointmentStatus.Confirmed
+        || Model.Status == AppointmentStatus.Arrived))
+{
+    <div class="card mb-4 border-primary">
+        <div class="card-header">
+            Прием и посещение
+        </div>
+        <div class="card-body">
+            @if (Model.Status == AppointmentStatus.Confirmed)
+            {
+                <form asp-controller="Visits"
+                      asp-action="MarkArrived"
+                      method="post"
+                      class="mb-3">
+                    <input type="hidden" name="appointmentId" value="@Model.Id" />
+                    <button type="submit" class="btn btn-info">
+                        Отбележи пристигане
+                    </button>
+                </form>
+            }
+
+            <form asp-controller="Visits"
+                  asp-action="StartFromAppointment"
+                  method="post"
+                  class="mb-4">
+                <input type="hidden" name="appointmentId" value="@Model.Id" />
+
+                <div class="mb-2">
+                    <label class="form-label">
+                        Причина за посещението / оплакване
+                    </label>
+                    <input type="text"
+                           name="ChiefComplaint"
+                           class="form-control"
+                           maxlength="1000"
+                           required />
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label">
+                        Закъснение в минути (празно = автоматично)
+                    </label>
+                    <input type="number"
+                           name="ArrivalDelayMinutes"
+                           class="form-control"
+                           min="0"
+                           max="720" />
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Започни посещение
+                </button>
+            </form>
+
+            @if (Model.Status == AppointmentStatus.Confirmed)
+            {
+                <form asp-controller="Visits"
+                      asp-action="MarkNoShow"
+                      method="post">
+                    <input type="hidden" name="appointmentId" value="@Model.Id" />
+                    <div class="mb-2">
+                        <label class="form-label">
+                            Причина за неявяване
+                        </label>
+                        <input type="text"
+                               name="reason"
+                               class="form-control"
+                               maxlength="1000"
+                               required />
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger">
+                        Отбележи неявяване
+                    </button>
+                </form>
+            }
         </div>
     </div>
 }

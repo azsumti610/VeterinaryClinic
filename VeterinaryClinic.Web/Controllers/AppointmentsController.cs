@@ -1,12 +1,13 @@
-﻿using System;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Globalization;
 using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
 using VeterinaryClinic.Application.DTOs;
 using VeterinaryClinic.Application.Interfaces;
+using VeterinaryClinic.Infrastructure;
 using VeterinaryClinic.Web.ViewModels;
 
 namespace VeterinaryClinic.Web.Controllers;
@@ -20,13 +21,16 @@ public sealed class AppointmentsController : Controller
 {
     private readonly IAppointmentService _appointmentService;
     private readonly IAvailabilityService _availabilityService;
+    private readonly IVisitService _visitService;
 
     public AppointmentsController(
         IAppointmentService appointmentService,
-        IAvailabilityService availabilityService)
+        IAvailabilityService availabilityService,
+        IVisitService visitService)
     {
         _appointmentService = appointmentService;
         _availabilityService = availabilityService;
+        _visitService = visitService;
     }
 
     private string CurrentUserId
@@ -58,6 +62,10 @@ public sealed class AppointmentsController : Controller
         {
             return NotFound();
         }
+        ViewData["VisitId"] = await _visitService.GetVisitIdByAppointmentAsync(
+    id,
+    CurrentUserId,
+    cancellationToken);
 
         return View(appointment);
     }

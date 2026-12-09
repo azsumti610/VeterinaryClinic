@@ -1,0 +1,100 @@
+﻿@model VeterinaryClinic.Web.ViewModels.EmergencyVisitViewModel
+
+@{
+    ViewData["Title"] = "Спешен прием";
+}
+
+<h1>Спешен прием</h1>
+
+<p class="text-muted">
+    Регистрира посещение без предварителна резервация.
+</p>
+
+@if (Model.Animals.Count == 0)
+{
+    <div class="alert alert-warning">
+        Няма активни животни в системата.
+    </div>
+    <a asp-action="Index" class="btn btn-secondary">Назад</a>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-6">
+            <form asp-action="Emergency" method="post">
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.AnimalId"
+                           class="form-label"></label>
+
+                    <select asp-for="Input.AnimalId"
+                            class="form-select">
+                        <option value="@System.Guid.Empty">
+                            -- Избери животно --
+                        </option>
+
+                        @foreach (var animal in Model.Animals)
+                        {
+                            <option value="@animal.AnimalId">
+                                @animal.Name (@animal.Species)
+                            </option>
+                        }
+                    </select>
+
+                    <span asp-validation-for="Input.AnimalId"
+                          class="text-danger"></span>
+                </div>
+
+                @if (Model.CanSelectDoctor)
+                {
+                    <div class="mb-3">
+                        <label asp-for="Input.DoctorId"
+                               class="form-label"></label>
+
+                        <select asp-for="Input.DoctorId"
+                                class="form-select">
+                            <option value="">-- Избери лекар --</option>
+
+                            @foreach (var doctor in Model.Doctors)
+                            {
+                                <option value="@doctor.DoctorId">
+                                    @doctor.UserName
+                                </option>
+                            }
+                        </select>
+
+                        <span asp-validation-for="Input.DoctorId"
+                              class="text-danger"></span>
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label asp-for="Input.ChiefComplaint"
+                           class="form-label"></label>
+
+                    <textarea asp-for="Input.ChiefComplaint"
+                              class="form-control"
+                              rows="4"
+                              maxlength="1000"></textarea>
+
+                    <span asp-validation-for="Input.ChiefComplaint"
+                          class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="btn btn-danger">
+                    Започни спешен прием
+                </button>
+
+                <a asp-action="Index" class="btn btn-secondary">
+                    Назад
+                </a>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

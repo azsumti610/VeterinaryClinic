@@ -64,6 +64,9 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IAppointmentService,
     AppointmentService>();
+builder.Services.AddScoped<
+    IVisitService,
+    VisitService>();
 builder.Services.AddSingleton<ClinicTimeZone>();
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 {
