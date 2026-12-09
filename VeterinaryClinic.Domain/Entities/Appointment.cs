@@ -176,6 +176,62 @@ public sealed class Appointment
 
         LastChangedAtUtc = changeTime;
     }
+    public void MarkArrived(DateTimeOffset changedAtUtc)
+    {
+        var changeTime = ValidateChangeTime(changedAtUtc);
+
+        if (Status != AppointmentStatus.Confirmed)
+        {
+            throw new InvalidOperationException(
+                "Пристигане може да се отбележи само за потвърдена резервация.");
+        }
+
+        Status = AppointmentStatus.Arrived;
+        LastChangedAtUtc = changeTime;
+    }
+
+    public void StartVisit(DateTimeOffset changedAtUtc)
+    {
+        var changeTime = ValidateChangeTime(changedAtUtc);
+
+        if (Status != AppointmentStatus.Confirmed
+            && Status != AppointmentStatus.Arrived)
+        {
+            throw new InvalidOperationException(
+                "Посещение може да започне само от потвърдена или пристигнала резервация.");
+        }
+
+        Status = AppointmentStatus.InProgress;
+        LastChangedAtUtc = changeTime;
+    }
+
+    public void CompleteVisit(DateTimeOffset changedAtUtc)
+    {
+        var changeTime = ValidateChangeTime(changedAtUtc);
+
+        if (Status != AppointmentStatus.InProgress)
+        {
+            throw new InvalidOperationException(
+                "Може да се завърши само започнато посещение.");
+        }
+
+        Status = AppointmentStatus.Completed;
+        LastChangedAtUtc = changeTime;
+    }
+
+    public void MarkNoShow(DateTimeOffset changedAtUtc)
+    {
+        var changeTime = ValidateChangeTime(changedAtUtc);
+
+        if (Status != AppointmentStatus.Confirmed)
+        {
+            throw new InvalidOperationException(
+                "Неявяване може да се отбележи само за потвърдена резервация.");
+        }
+
+        Status = AppointmentStatus.NoShow;
+        LastChangedAtUtc = changeTime;
+    }
 
     private void SetSchedule(
         string doctorId,

@@ -33,6 +33,11 @@ namespace VeterinaryClinic.Infrastructure.Data
 
         public DbSet<AppointmentChange> AppointmentChanges
             => Set<AppointmentChange>();
+        public DbSet<Visit> Visits
+    => Set<Visit>();
+
+        public DbSet<Notification> Notifications
+            => Set<Notification>();
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

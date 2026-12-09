@@ -624,6 +624,55 @@ namespace VeterinaryClinic.Web.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("VeterinaryClinic.Domain.Entities.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset?>("ReadAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("RelatedAppointmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RelatedAppointmentId");
+
+                    b.HasIndex("UserId", "IsRead", "CreatedAtUtc")
+                        .HasDatabaseName("IX_Notifications_UserReadCreated");
+
+                    b.ToTable("Notifications", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Notifications_MessageNotEmpty", "LEN(LTRIM(RTRIM([Message]))) > 0");
+
+                            t.HasCheckConstraint("CK_Notifications_TitleNotEmpty", "LEN(LTRIM(RTRIM([Title]))) > 0");
+
+                            t.HasCheckConstraint("CK_Notifications_ValidRead", "([IsRead] = 0 AND [ReadAtUtc] IS NULL) OR ([IsRead] = 1 AND [ReadAtUtc] IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("VeterinaryClinic.Domain.Entities.PrimaryOwnerChange", b =>
                 {
                     b.Property<Guid>("Id")
@@ -671,6 +720,74 @@ namespace VeterinaryClinic.Web.Data.Migrations
                             t.HasCheckConstraint("CK_PrimaryOwnerChanges_DifferentOwners", "[PreviousOwnerId] <> [NewOwnerId]");
 
                             t.HasCheckConstraint("CK_PrimaryOwnerChanges_ReasonNotEmpty", "LEN(LTRIM(RTRIM([Reason]))) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("VeterinaryClinic.Domain.Entities.Visit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AnimalId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AppointmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("ArrivalDelayMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ChiefComplaint")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DoctorId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset>("StartedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SummaryNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Visits_AppointmentId")
+                        .HasFilter("[AppointmentId] IS NOT NULL");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("AnimalId", "StartedAtUtc")
+                        .HasDatabaseName("IX_Visits_AnimalStarted");
+
+                    b.ToTable("Visits", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Visits_AppointmentMatchesType", "([Type] = 0 AND [AppointmentId] IS NOT NULL) OR ([Type] = 1 AND [AppointmentId] IS NULL)");
+
+                            t.HasCheckConstraint("CK_Visits_ChiefComplaintNotEmpty", "LEN(LTRIM(RTRIM([ChiefComplaint]))) > 0");
+
+                            t.HasCheckConstraint("CK_Visits_ValidCompletion", "([Status] = 0 AND [CompletedAtUtc] IS NULL) OR ([Status] = 1 AND [CompletedAtUtc] IS NOT NULL AND [CompletedAtUtc] >= [StartedAtUtc])");
+
+                            t.HasCheckConstraint("CK_Visits_ValidDelay", "[ArrivalDelayMinutes] IS NULL OR [ArrivalDelayMinutes] >= 0");
+
+                            t.HasCheckConstraint("CK_Visits_ValidStatus", "[Status] IN (0, 1)");
+
+                            t.HasCheckConstraint("CK_Visits_ValidType", "[Type] IN (0, 1)");
                         });
                 });
 
@@ -962,6 +1079,20 @@ namespace VeterinaryClinic.Web.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("VeterinaryClinic.Domain.Entities.Notification", b =>
+                {
+                    b.HasOne("VeterinaryClinic.Domain.Entities.Appointment", null)
+                        .WithMany()
+                        .HasForeignKey("RelatedAppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("VeterinaryClinic.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("VeterinaryClinic.Domain.Entities.PrimaryOwnerChange", b =>
                 {
                     b.HasOne("VeterinaryClinic.Domain.Entities.Animal", null)
@@ -985,6 +1116,26 @@ namespace VeterinaryClinic.Web.Data.Migrations
                     b.HasOne("VeterinaryClinic.Infrastructure.Identity.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("PreviousOwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("VeterinaryClinic.Domain.Entities.Visit", b =>
+                {
+                    b.HasOne("VeterinaryClinic.Domain.Entities.Animal", null)
+                        .WithMany()
+                        .HasForeignKey("AnimalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VeterinaryClinic.Domain.Entities.Appointment", null)
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("VeterinaryClinic.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
