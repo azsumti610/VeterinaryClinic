@@ -1,151 +1,228 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="bg">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - VeterinaryClinic.Web</title>
+    <title>@ViewData["Title"] - VeterinaryClinic</title>
     <script type="importmap"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/VeterinaryClinic.Web.styles.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">VeterinaryClinic.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+<body class="vc-body">
+    <header class="vc-header sticky-top">
+        <nav class="navbar navbar-expand-lg navbar-light vc-navbar">
+            <div class="container">
+                <a class="navbar-brand vc-brand"
+                   asp-area=""
+                   asp-controller="Home"
+                   asp-action="Index">
+                    <span class="vc-brand-icon">
+                        <i class="bi bi-heart-pulse-fill"></i>
+                    </span>
+                    <span>VeterinaryClinic</span>
+                </a>
+
+                <button class="navbar-toggler border-0"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#mainNavbar"
+                        aria-controls="mainNavbar"
+                        aria-expanded="false"
+                        aria-label="Отвори менюто">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-area=""
-                                   asp-controller="AdminUsers"
-                                   asp-action="Index">
-                                    Потребители
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="AdminClinicServices"
-                                   asp-action="Index">
-                                    Услуги
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="AdminClinicWorkingHours"
-                                   asp-action="Index">
-                                    Работно време
-                                </a>
-                            </li>
-                        }
-                        @if (User.IsInRole("Admin")
-                         || User.IsInRole("Doctor")
-                         || User.IsInRole("Owner"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="Availability"
-                                   asp-action="Index">
-                                    Свободни часове
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="Appointments"
-                                   asp-action="Index">
-                                    Резервации
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="Visits"
-                                   asp-action="Index">
-                                    Посещения
-                                </a>
-                            </li>
-                        }
-                        
 
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-area=""
-                                   asp-controller="AdminCoOwnership"
-                                   asp-action="Index">
-                                    Заявки за съсобственост
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-area=""
-                                   asp-controller="AdminPrimaryOwnership"
-                                   asp-action="Index">
-                                    Основни собственици
-                                </a>
-                            </li>
-                        }
-                        @if (User.IsInRole("Admin") || User.IsInRole("Doctor"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="DoctorWorkingHours"
-                                   asp-action="Index">
-                                    Лекарски графици
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="DoctorAbsences"
-                                   asp-action="Index">
-                                    Отсъствия
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="WorkingHoursExceptions"
-                                   asp-action="Index">
-                                    Изключения
-                                </a>
-                            </li>
-                        }
+                <div class="collapse navbar-collapse" id="mainNavbar">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1">
+                        <li class="nav-item">
+                            <a class="nav-link vc-nav-link"
+                               asp-area=""
+                               asp-controller="Home"
+                               asp-action="Index">
+                                <i class="bi bi-house-door me-1"></i>Начало
+                            </a>
+                        </li>
 
                         @if (User.IsInRole("Owner"))
                         {
-    <li class="nav-item">
-        <a class="nav-link text-dark"
-           asp-area=""
-           asp-controller="Animals"
-           asp-action="Index">
-            Моите животни
-        </a>
-    </li>
-                           
-}
+                            <li class="nav-item">
+                                <a class="nav-link vc-nav-link"
+                                   asp-area=""
+                                   asp-controller="Animals"
+                                   asp-action="Index">
+                                    <i class="bi bi-gitlab me-1"></i>Моите животни
+                                </a>
+                            </li>
+                        }
+
+                        @if (User.IsInRole("Admin")
+                            || User.IsInRole("Doctor")
+                            || User.IsInRole("Owner"))
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle vc-nav-link"
+                                   href="#"
+                                   role="button"
+                                   data-bs-toggle="dropdown"
+                                   aria-expanded="false">
+                                    <i class="bi bi-calendar2-check me-1"></i>Резервации и прием
+                                </a>
+                                <ul class="dropdown-menu vc-dropdown">
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-area=""
+                                           asp-controller="Availability"
+                                           asp-action="Index">
+                                            <i class="bi bi-clock me-2 text-primary"></i>Свободни часове
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-area=""
+                                           asp-controller="Appointments"
+                                           asp-action="Index">
+                                            <i class="bi bi-calendar-event me-2 text-primary"></i>Резервации
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-area=""
+                                           asp-controller="Visits"
+                                           asp-action="Index">
+                                            <i class="bi bi-clipboard2-pulse me-2 text-primary"></i>Посещения
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                        }
+
+                        @if (User.IsInRole("Admin") || User.IsInRole("Doctor"))
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle vc-nav-link"
+                                   href="#"
+                                   role="button"
+                                   data-bs-toggle="dropdown"
+                                   aria-expanded="false">
+                                    <i class="bi bi-calendar3 me-1"></i>Графици
+                                </a>
+                                <ul class="dropdown-menu vc-dropdown">
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-area=""
+                                           asp-controller="DoctorWorkingHours"
+                                           asp-action="Index">
+                                            <i class="bi bi-person-workspace me-2 text-primary"></i>Лекарски графици
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-area=""
+                                           asp-controller="DoctorAbsences"
+                                           asp-action="Index">
+                                            <i class="bi bi-calendar-x me-2 text-primary"></i>Отсъствия
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-area=""
+                                           asp-controller="WorkingHoursExceptions"
+                                           asp-action="Index">
+                                            <i class="bi bi-exclamation-circle me-2 text-primary"></i>Изключения
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                        }
+
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle vc-nav-link"
+                                   href="#"
+                                   role="button"
+                                   data-bs-toggle="dropdown"
+                                   aria-expanded="false">
+                                    <i class="bi bi-shield-lock me-1"></i>Администрация
+                                </a>
+                                <ul class="dropdown-menu vc-dropdown">
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-area=""
+                                           asp-controller="AdminUsers"
+                                           asp-action="Index">
+                                            <i class="bi bi-people me-2 text-primary"></i>Потребители
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-area=""
+                                           asp-controller="AdminClinicServices"
+                                           asp-action="Index">
+                                            <i class="bi bi-briefcase-medical me-2 text-primary"></i>Услуги
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-area=""
+                                           asp-controller="AdminClinicWorkingHours"
+                                           asp-action="Index">
+                                            <i class="bi bi-building-gear me-2 text-primary"></i>Работно време на клиниката
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-area=""
+                                           asp-controller="AdminCoOwnership"
+                                           asp-action="Index">
+                                            <i class="bi bi-person-plus me-2 text-primary"></i>Заявки за съсобственост
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-area=""
+                                           asp-controller="AdminPrimaryOwnership"
+                                           asp-action="Index">
+                                            <i class="bi bi-arrow-left-right me-2 text-primary"></i>Основни собственици
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                        }
                     </ul>
-                    <partial name="_LoginPartial" />
+
+                    <div class="vc-login-area">
+                        <partial name="_LoginPartial" />
+                    </div>
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+
+    <div class="container py-4">
+        <main role="main" class="vc-main-surface">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - VeterinaryClinic.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="vc-footer mt-auto">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>&copy; 2026 VeterinaryClinic — Информационна система за ветеринарна клиника</span>
+            <a class="text-decoration-none"
+               asp-area=""
+               asp-controller="Home"
+               asp-action="Privacy">
+                Поверителност
+            </a>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

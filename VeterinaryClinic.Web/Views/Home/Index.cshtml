@@ -1,8 +1,197 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Начало";
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="vc-hero">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <div class="vc-hero-pill">
+                <i class="bi bi-shield-check"></i>
+                <span>Дигитална ветеринарна клиника</span>
+            </div>
+
+            @if (isAuthenticated)
+            {
+                <h1>Добре дошъл обратно, @User.Identity?.Name</h1>
+                <p>
+                    Управлявай профили на животни, свободни часове, резервации,
+                    графици и посещения от едно подредено работно пространство.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-controller="Availability"
+                       asp-action="Index"
+                       class="btn btn-light text-primary fw-semibold">
+                        <i class="bi bi-clock me-1"></i>Търси свободен час
+                    </a>
+                    <a asp-controller="Appointments"
+                       asp-action="Index"
+                       class="btn btn-outline-light">
+                        <i class="bi bi-calendar-event me-1"></i>Моите резервации
+                    </a>
+                </div>
+            }
+            else
+            {
+                <h1>Модерна грижа за твоите домашни любимци</h1>
+                <p>
+                    Регистрирай профили на своите животни, проверявай реални свободни
+                    часове на лекарите и следи историята на всяко посещение онлайн.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-area="Identity"
+                       asp-page="/Account/Login"
+                       class="btn btn-light text-primary fw-semibold">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Вход в системата
+                    </a>
+                    <a asp-area="Identity"
+                       asp-page="/Account/Register"
+                       class="btn btn-outline-light">
+                        <i class="bi bi-person-plus me-1"></i>Регистрация
+                    </a>
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-4">
+            <div class="vc-hero-card">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <i class="bi bi-activity fs-4 text-info"></i>
+                    <span class="fw-semibold">Всичко на едно място</span>
+                </div>
+                <ul class="list-unstyled mb-0 small d-flex flex-column gap-2 text-light">
+                    <li><i class="bi bi-check2-circle text-info me-2"></i>Реални слотове без двойно записване</li>
+                    <li><i class="bi bi-check2-circle text-info me-2"></i>Споделени досиета и съсобственост</li>
+                    <li><i class="bi bi-check2-circle text-info me-2"></i>Пълна история на промените</li>
+                    <li><i class="bi bi-check2-circle text-info me-2"></i>Планирани и спешни посещения</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (isAuthenticated)
+{
+    <h2 class="h4 mb-3">Бърз достъп</h2>
+
+    <div class="row g-3">
+        @if (User.IsInRole("Owner"))
+        {
+            <div class="col-md-6 col-lg-4">
+                <a class="vc-tile" asp-controller="Animals" asp-action="Index">
+                    <div class="vc-tile-icon">
+                        <i class="bi bi-heart"></i>
+                    </div>
+                    <h3>Моите животни</h3>
+                    <p>Досиета, профили и управление на съсобственост.</p>
+                    <span class="vc-tile-link">
+                        Отвори <i class="bi bi-arrow-right"></i>
+                    </span>
+                </a>
+            </div>
+        }
+
+        <div class="col-md-6 col-lg-4">
+            <a class="vc-tile" asp-controller="Availability" asp-action="Index">
+                <div class="vc-tile-icon">
+                    <i class="bi bi-clock"></i>
+                </div>
+                <h3>Свободни часове</h3>
+                <p>Търси налични слотове по услуга, дата и лекар.</p>
+                <span class="vc-tile-link">
+                    Търси <i class="bi bi-arrow-right"></i>
+                </span>
+            </a>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <a class="vc-tile" asp-controller="Appointments" asp-action="Index">
+                <div class="vc-tile-icon">
+                    <i class="bi bi-calendar2-check"></i>
+                </div>
+                <h3>Резервации</h3>
+                <p>Предстоящи часове, одобрения, преместване и история.</p>
+                <span class="vc-tile-link">
+                    Прегледай <i class="bi bi-arrow-right"></i>
+                </span>
+            </a>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <a class="vc-tile" asp-controller="Visits" asp-action="Index">
+                <div class="vc-tile-icon">
+                    <i class="bi bi-clipboard2-pulse"></i>
+                </div>
+                <h3>Посещения</h3>
+                <p>Реални прегледи, спешен прием и приключени визити.</p>
+                <span class="vc-tile-link">
+                    Отвори <i class="bi bi-arrow-right"></i>
+                </span>
+            </a>
+        </div>
+
+        @if (User.IsInRole("Admin") || User.IsInRole("Doctor"))
+        {
+            <div class="col-md-6 col-lg-4">
+                <a class="vc-tile" asp-controller="DoctorWorkingHours" asp-action="Index">
+                    <div class="vc-tile-icon">
+                        <i class="bi bi-calendar3"></i>
+                    </div>
+                    <h3>Лекарски графици</h3>
+                    <p>Седмични интервали, отсъствия и изключения за дати.</p>
+                    <span class="vc-tile-link">
+                        Управлявай <i class="bi bi-arrow-right"></i>
+                    </span>
+                </a>
+            </div>
+        }
+
+        @if (User.IsInRole("Admin"))
+        {
+            <div class="col-md-6 col-lg-4">
+                <a class="vc-tile" asp-controller="AdminClinicServices" asp-action="Index">
+                    <div class="vc-tile-icon">
+                        <i class="bi bi-briefcase-medical"></i>
+                    </div>
+                    <h3>Услуги и клиника</h3>
+                    <p>Каталог с услуги, продължителност, буфери и работно време.</p>
+                    <span class="vc-tile-link">
+                        Настрой <i class="bi bi-arrow-right"></i>
+                    </span>
+                </a>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="vc-tile">
+                <div class="vc-tile-icon">
+                    <i class="bi bi-calendar-check"></i>
+                </div>
+                <h3>Умно записване</h3>
+                <p>Автоматично изчисляване на свободни часове според графици, буфери и отсъствия.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="vc-tile">
+                <div class="vc-tile-icon">
+                    <i class="bi bi-people"></i>
+                </div>
+                <h3>Роли и сигурност</h3>
+                <p>Отделни права за собственици, лекари и администратори с пълна проследимост.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="vc-tile">
+                <div class="vc-tile-icon">
+                    <i class="bi bi-clipboard2-heart"></i>
+                </div>
+                <h3>Посещения и грижа</h3>
+                <p>Ясно разделяне между планирана резервация, реално посещение и спешен прием.</p>
+            </div>
+        </div>
+    </div>
+}
