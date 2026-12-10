@@ -73,6 +73,23 @@ namespace VeterinaryClinic.Application.Services.AnimalServices
                 cancellationToken);
             return animal is null ? null : MapToDto(animal);
         }
+        public async Task<bool> DeleteAnimalAsync(
+    Guid animalId,
+    string ownerId,
+    CancellationToken cancellationToken = default)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(ownerId);
+
+            if (animalId == Guid.Empty)
+            {
+                return false;
+            }
+
+            return await _repository.DeleteOwnedAsync(
+                animalId,
+                ownerId,
+                cancellationToken);
+        }
         public async Task<bool> EditAnimalAsync(
     Guid animalId,
     EditAnimalDto dto,

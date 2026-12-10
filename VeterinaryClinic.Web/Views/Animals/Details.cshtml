@@ -28,6 +28,12 @@
         @success
     </div>
 }
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">
+        @error
+    </div>
+}
 
 <dl class="row mt-4">
     <dt class="col-sm-3">Име</dt>
@@ -73,6 +79,19 @@
         Добавяне на съсобственик
     </a>
 }
+<form asp-action="Delete"
+      asp-route-id="@Model.Id"
+      method="post"
+      class="d-inline"
+      onsubmit="return confirm('Сигурни ли сте, че искате да изтриете животното окончателно? Това действие не може да бъде отменено.');">
+
+    @Html.AntiForgeryToken()
+
+    <button type="submit" class="btn btn-danger me-2">
+        Изтрий животното
+    </button>
+
+</form>
 <a asp-action="Index" class="btn btn-outline-secondary">
     Към моите животни
 </a>    

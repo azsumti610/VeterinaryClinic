@@ -19,6 +19,87 @@ namespace VeterinaryClinic.Infrastructure.Repositories
             _context = context;
             _userManager = userManager;
         }
+        public async Task<bool> DeleteOwnedAsync(
+    Guid animalId,
+    string ownerId,
+    CancellationToken cancellationToken = default)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(ownerId);
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(
+                    System.Data.IsolationLevel.Serializable,
+                    cancellationToken);
+
+            var owner = await _userManager.FindByIdAsync(ownerId);
+
+            if (owner is null ||
+                !owner.IsActive ||
+                !await _userManager.IsInRoleAsync(owner, "Owner"))
+            {
+                return false;
+            }
+
+            var animal = await _context.Animals
+                .FirstOrDefaultAsync(
+                    animal =>
+                        animal.Id == animalId &&
+                        _context.AnimalOwnerships.Any(ownership =>
+                            ownership.AnimalId == animal.Id &&
+                            ownership.OwnerId == ownerId &&
+                            ownership.IsActive &&
+                            ownership.IsPrimary),
+                    cancellationToken);
+
+            if (animal is null)
+            {
+                return false;
+            }
+
+            // Проверка за съществуващи часове
+            var hasAppointments = await _context.Appointments
+                .AnyAsync(x => x.AnimalId == animalId, cancellationToken);
+
+            // Проверка за медицинска история
+            var hasVisits = await _context.Visits
+                .AnyAsync(x => x.AnimalId == animalId, cancellationToken);
+
+            if (hasAppointments || hasVisits)
+            {
+                throw new InvalidOperationException(
+                    "Животното не може да бъде изтрито, защото има записани часове или медицинска история.");
+            }
+
+            // Изтриване на свързаните записи за собственост
+            var ownerships = await _context.AnimalOwnerships
+                .Where(x => x.AnimalId == animalId)
+                .ToListAsync(cancellationToken);
+
+            // Изтриване на заявките за съсобственост
+            var coOwnershipRequests = await _context.CoOwnershipRequests
+                .Where(x => x.AnimalId == animalId)
+                .ToListAsync(cancellationToken);
+
+            // Изтриване на историята на смяната на собствеността
+            var primaryOwnerChanges = await _context.PrimaryOwnerChanges
+                .Where(x => x.AnimalId == animalId)
+                .ToListAsync(cancellationToken);
+
+            _context.AnimalOwnerships.RemoveRange(ownerships);
+
+            _context.CoOwnershipRequests.RemoveRange(coOwnershipRequests);
+
+            _context.PrimaryOwnerChanges.RemoveRange(primaryOwnerChanges);
+
+            // Истинско изтриване на животното
+            _context.Animals.Remove(animal);
+
+            await _context.SaveChangesAsync(cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+
+            return true;
+        }
         public async Task AddWithOwnerAsync(
             Animal animal,
             AnimalOwnership ownership,

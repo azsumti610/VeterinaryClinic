@@ -227,6 +227,32 @@ public sealed class AppointmentsController : Controller
 
         return RedirectToAction(nameof(Details), new { id });
     }
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(
+    Guid id,
+    CancellationToken cancellationToken)
+    {
+        var result = await _appointmentService.DeleteAsync(
+            id,
+            CurrentUserId,
+            cancellationToken);
+
+        if (!result.Succeeded)
+        {
+            TempData["ErrorMessage"] =
+                result.Error ?? "Резервацията не беше изтрита.";
+        }
+        else
+        {
+            TempData["SuccessMessage"] =
+                "Резервацията беше изтрита окончателно.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
 
     [HttpGet]
     public async Task<IActionResult> Reschedule(

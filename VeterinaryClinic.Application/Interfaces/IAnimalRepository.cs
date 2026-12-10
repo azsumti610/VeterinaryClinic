@@ -20,6 +20,10 @@ namespace VeterinaryClinic.Application.Interfaces
             Guid animalId,
             string ownerId,
             CancellationToken cancellationToken = default);
+        Task<bool> DeleteOwnedAsync(
+    Guid animalId,
+    string ownerId,
+    CancellationToken cancellationToken = default);
 
         Task<bool> UpdateOwnedAsync(
     Guid animalId,

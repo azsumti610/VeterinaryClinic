@@ -239,7 +239,47 @@ public sealed class AnimalsController : Controller
         }
 
         return View(model);
-    }  
+    }
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(
+    [FromRoute] Guid id,
+    CancellationToken cancellationToken)
+    {
+        var ownerId = User.FindFirstValue(
+            ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(ownerId))
+        {
+            return Challenge();
+        }
+
+        try
+        {
+            var deleted = await _animals.DeleteAnimalAsync(
+                id,
+                ownerId,
+                cancellationToken);
+
+            if (!deleted)
+            {
+                return NotFound();
+            }
+
+            TempData["Success"] =
+                "Животното беше изтрито успешно.";
+
+            return RedirectToAction(nameof(Index));
+        }
+        catch (InvalidOperationException exception)
+        {
+            TempData["Error"] = exception.Message;
+
+            return RedirectToAction(
+                nameof(Details),
+                new { id });
+        }
+    }
 
     [HttpGet]
     public async Task<IActionResult> Details(

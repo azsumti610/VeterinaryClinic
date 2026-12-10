@@ -604,6 +604,60 @@ public sealed class AppointmentService : IAppointmentService
             },
             cancellationToken);
     }
+    public Task<AppointmentOperationResult> DeleteAsync(
+    Guid appointmentId,
+    string actingUserId,
+    CancellationToken cancellationToken = default)
+    {
+        return ExecuteLockedWriteAsync(
+            async () =>
+            {
+                var roles = await GetActiveRolesAsync(
+                    actingUserId,
+                    cancellationToken);
+
+                var appointment = await _dbContext.Appointments
+                    .SingleOrDefaultAsync(
+                        item => item.Id == appointmentId,
+                        cancellationToken);
+
+                if (appointment is null ||
+                    !await CanAccessAppointmentAsync(
+                        appointment,
+                        actingUserId,
+                        roles,
+                        cancellationToken))
+                {
+                    return Failure(
+                        "Резервацията не е намерена или нямаш право да я изтриеш.");
+                }
+
+                // Не позволяваме изтриване, ако има свързано посещение.
+                var hasVisit = await _dbContext.Visits
+                    .AnyAsync(
+                        visit => visit.AppointmentId == appointmentId,
+                        cancellationToken);
+
+                if (hasVisit)
+                {
+                    return Failure(
+                        "Резервацията не може да бъде изтрита, защото има свързано медицинско посещение.");
+                }
+
+                // Изтриваме историята на промените по резервацията.
+                var changes = await _dbContext.AppointmentChanges
+                    .Where(change => change.AppointmentId == appointmentId)
+                    .ToListAsync(cancellationToken);
+
+                _dbContext.AppointmentChanges.RemoveRange(changes);
+
+                // Изтриваме самата резервация.
+                _dbContext.Appointments.Remove(appointment);
+
+                return Success(appointmentId);
+            },
+            cancellationToken);
+    }
 
     public Task<AppointmentOperationResult> RescheduleAsync(
         Guid appointmentId,

@@ -102,6 +102,19 @@
             Към посещението
         </a>
     }
+    <form asp-action="Delete"
+          asp-route-id="@Model.Id"
+          method="post"
+          class="d-inline"
+          onsubmit="return confirm('Сигурни ли сте, че искате да изтриете резервацията окончателно?');">
+
+        @Html.AntiForgeryToken()
+
+        <button type="submit" class="btn btn-danger">
+            Изтрий часа
+        </button>
+
+    </form>
 
     <a asp-action="Index" class="btn btn-secondary">
         Към списъка

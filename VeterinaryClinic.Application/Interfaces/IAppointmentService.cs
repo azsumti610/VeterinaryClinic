@@ -37,6 +37,10 @@ namespace VeterinaryClinic.Application.Interfaces
             string reason,
             string actingUserId,
             CancellationToken cancellationToken = default);
+        Task<AppointmentOperationResult> DeleteAsync(
+    Guid appointmentId,
+    string actingUserId,
+    CancellationToken cancellationToken = default);
         Task<AppointmentOperationResult> RescheduleAsync(
             Guid appointmentId,
             RescheduleAppointmentDto dto,
