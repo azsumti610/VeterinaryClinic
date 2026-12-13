@@ -1,0 +1,129 @@
+﻿@using VeterinaryClinic.Domain.Entities
+@model System.Collections.Generic.IReadOnlyList<VeterinaryClinic.Application.DTOs.AffectedAppointmentDto>
+
+@{
+    ViewData["Title"] = "Засегнати резервации";
+}
+
+<h1>Засегнати резервации при отсъствие на лекар</h1>
+<p class="text-muted">
+    Показани са предстоящите активни резервации, които се застъпват с активно отсъствие на назначения лекар.
+</p>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success">@successMessage</div>
+}
+
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">
+        В момента няма засегнати предстоящи резервации.
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-4">
+        @foreach (var item in Model)
+        {
+            var defaultReason = $"Преместване поради отсъствие на лекар ({item.AbsenceReason})";
+
+            <div class="card border-warning">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <strong>@item.AnimalName</strong> — @item.ServiceName
+                        <span class="badge bg-secondary ms-1">
+                            @(item.Status == AppointmentStatus.PendingApproval ? "Чака одобрение" : "Потвърдена")
+                        </span>
+                    </div>
+                    <a asp-controller="Appointments"
+                       asp-action="Details"
+                       asp-route-id="@item.AppointmentId"
+                       class="btn btn-sm btn-outline-primary">
+                        Към резервацията
+                    </a>
+                </div>
+
+                <div class="card-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <div><strong>Текущ лекар:</strong> @item.DoctorUserName</div>
+                            <div>
+                                <strong>Текущ час:</strong>
+                                @item.StartsAtLocal.ToString("dd.MM.yyyy HH:mm") – @item.EndsAtLocal.ToString("HH:mm")
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div><strong>Отсъствие:</strong> @item.AbsenceReason</div>
+                            <div>
+                                <strong>Период:</strong>
+                                @item.AbsenceStartsAtLocal.ToString("dd.MM.yyyy HH:mm") – @item.AbsenceEndsAtLocal.ToString("dd.MM.yyyy HH:mm")
+                            </div>
+                        </div>
+                    </div>
+
+                    <h6 class="mb-2">Предложени свободни алтернативи</h6>
+
+                    @if (item.Alternatives.Count == 0)
+                    {
+                        <p class="text-muted mb-0">
+                            Няма намерени свободни алтернативи в следващите 7 дни. Използвай „Към резервацията“ за ръчно преместване или отмяна.
+                        </p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Лекар</th>
+                                        <th>Дата и час</th>
+                                        <th>Съвпадение</th>
+                                        <th class="text-end">Действие</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var alt in item.Alternatives)
+                                    {
+                                        <tr>
+                                            <td>@alt.DoctorUserName</td>
+                                            <td>
+                                                @alt.StartsAtLocal.ToString("dd.MM.yyyy HH:mm") – @alt.EndsAtLocal.ToString("HH:mm")
+                                            </td>
+                                            <td>
+                                                @if (alt.IsSameTimeSlot)
+                                                {
+                                                    <span class="badge bg-success">Същият час</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-light text-dark border">Друг час</span>
+                                                }
+                                            </td>
+                                            <td class="text-end">
+                                                <form asp-action="ApplyAlternative" method="post" class="d-inline">
+                                                    <input type="hidden" name="appointmentId" value="@item.AppointmentId" />
+                                                    <input type="hidden" name="newDoctorId" value="@alt.DoctorId" />
+                                                    <input type="hidden" name="newStartsAtLocal" value="@alt.StartsAtLocal.ToString("yyyy-MM-ddTHH:mm")" />
+                                                    <input type="hidden" name="reason" value="@defaultReason" />
+                                                    <button type="submit" class="btn btn-sm btn-primary">
+                                                        Потвърди и премести
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
