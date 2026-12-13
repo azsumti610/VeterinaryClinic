@@ -400,6 +400,14 @@ public sealed class AppointmentService : IAppointmentService
 
                 _dbContext.Appointments.Add(appointment);
                 _dbContext.AppointmentChanges.Add(change);
+                var localStart = _clinicTimeZone.ToLocal(appointment.StartsAtUtc);
+                await AddAppointmentNotificationsAsync(
+                    appointment,
+                    "Нова резервация",
+                    $"Записана е резервация за {appointment.ServiceNameSnapshot} на {localStart:dd.MM.yyyy HH:mm}.",
+                    actingUserId,
+                    now,
+                    cancellationToken);
 
                 return Success(appointment.Id);
             },
@@ -480,6 +488,15 @@ public sealed class AppointmentService : IAppointmentService
 
                 _dbContext.AppointmentChanges.Add(change);
 
+                var localStart = _clinicTimeZone.ToLocal(appointment.StartsAtUtc);
+                await AddAppointmentNotificationsAsync(
+                    appointment,
+                    "Одобрена резервация",
+                    $"Резервацията за {appointment.ServiceNameSnapshot} на {localStart:dd.MM.yyyy HH:mm} е одобрена.",
+                    actingUserId,
+                    now,
+                    cancellationToken);
+
                 return Success(appointment.Id);
             },
             cancellationToken);
@@ -537,6 +554,15 @@ public sealed class AppointmentService : IAppointmentService
                     reason: reason.Trim());
 
                 _dbContext.AppointmentChanges.Add(change);
+
+                var localStart = _clinicTimeZone.ToLocal(appointment.StartsAtUtc);
+                await AddAppointmentNotificationsAsync(
+                    appointment,
+                    "Отказана резервация",
+                    $"Заявката за {appointment.ServiceNameSnapshot} на {localStart:dd.MM.yyyy HH:mm} беше отказана. Причина: {reason.Trim()}",
+                    actingUserId,
+                    now,
+                    cancellationToken);
 
                 return Success(appointment.Id);
             },
@@ -599,6 +625,15 @@ public sealed class AppointmentService : IAppointmentService
                     reason: reason.Trim());
 
                 _dbContext.AppointmentChanges.Add(change);
+
+                var localStart = _clinicTimeZone.ToLocal(appointment.StartsAtUtc);
+                await AddAppointmentNotificationsAsync(
+                    appointment,
+                    "Отменена резервация",
+                    $"Резервацията за {appointment.ServiceNameSnapshot} на {localStart:dd.MM.yyyy HH:mm} е отменена. Причина: {reason.Trim()}",
+                    actingUserId,
+                    now,
+                    cancellationToken);
 
                 return Success(appointment.Id);
             },
@@ -753,6 +788,15 @@ public sealed class AppointmentService : IAppointmentService
                     reason: dto.Reason.Trim());
 
                 _dbContext.AppointmentChanges.Add(change);
+
+                var localStart = _clinicTimeZone.ToLocal(appointment.StartsAtUtc);
+                await AddAppointmentNotificationsAsync(
+                    appointment,
+                    "Преместена резервация",
+                    $"Резервацията за {appointment.ServiceNameSnapshot} е преместена за {localStart:dd.MM.yyyy HH:mm}. Причина: {dto.Reason.Trim()}",
+                    actingUserId,
+                    now,
+                    cancellationToken);
 
                 return Success(appointment.Id);
             },
@@ -1180,6 +1224,43 @@ public sealed class AppointmentService : IAppointmentService
             CanCancelOrReschedule = canModify,
             History = history
         };
+    }
+    private async Task AddAppointmentNotificationsAsync(
+    Appointment appointment,
+    string title,
+    string message,
+    string actingUserId,
+    DateTimeOffset now,
+    CancellationToken cancellationToken)
+    {
+        var ownerIds = await _dbContext.AnimalOwnerships
+            .AsNoTracking()
+            .Where(o => o.AnimalId == appointment.AnimalId && o.IsActive)
+            .Select(o => o.OwnerId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        var recipients = new HashSet<string>(ownerIds, StringComparer.Ordinal)
+        {
+            appointment.DoctorId
+        };
+
+        recipients.Remove(actingUserId);
+
+        foreach (var recipientId in recipients)
+        {
+            if (string.IsNullOrWhiteSpace(recipientId))
+            {
+                continue;
+            }
+
+            _dbContext.Notifications.Add(new Notification(
+                userId: recipientId,
+                title: title,
+                message: message,
+                createdAtUtc: now,
+                relatedAppointmentId: appointment.Id));
+        }
     }
 
     private static string? ValidateDto<T>(T? dto)

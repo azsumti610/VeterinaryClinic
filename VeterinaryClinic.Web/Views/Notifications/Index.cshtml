@@ -1,0 +1,74 @@
+﻿@using System.Linq
+@model System.Collections.Generic.IReadOnlyList<VeterinaryClinic.Application.DTOs.NotificationDto>
+
+@{
+    ViewData["Title"] = "Известия";
+    var hasUnread = Model.Any(n => !n.IsRead);
+}
+
+<h1>Известия</h1>
+
+@if (hasUnread)
+{
+    <form asp-action="MarkAllRead" method="post" class="mb-3">
+        <button type="submit" class="btn btn-sm btn-outline-primary">
+            Отбележи всички като прочетени
+        </button>
+    </form>
+}
+
+@if (Model.Count == 0)
+{
+    <p>Нямаш известия.</p>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var item in Model)
+        {
+            <div class="card @(item.IsRead ? "" : "border-primary")">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <h5 class="card-title mb-1">
+                                @item.Title
+                                @if (!item.IsRead)
+                                {
+                                    <span class="badge bg-primary ms-1">Ново</span>
+                                }
+                            </h5>
+                            <p class="card-text mb-2">@item.Message</p>
+                            <small class="text-muted">
+                                @item.CreatedAtLocal.ToString("dd.MM.yyyy HH:mm")
+                            </small>
+                        </div>
+
+                        <div class="d-flex gap-2 flex-wrap">
+                            @if (item.RelatedAppointmentId.HasValue)
+                            {
+                                <a asp-controller="Appointments"
+                                   asp-action="Details"
+                                   asp-route-id="@item.RelatedAppointmentId.Value"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Към резервацията
+                                </a>
+                            }
+
+                            @if (!item.IsRead)
+                            {
+                                <form asp-action="MarkRead"
+                                      asp-route-id="@item.Id"
+                                      method="post">
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-secondary">
+                                        Прочетено
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
