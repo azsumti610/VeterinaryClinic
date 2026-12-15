@@ -1,0 +1,264 @@
+﻿@using VeterinaryClinic.Domain.Entities
+@model VeterinaryClinic.Web.ViewModels.MedicalExamPageViewModel
+
+@{
+    ViewData["Title"] = $"Медицински преглед — {Model.AnimalName}";
+    var exam = Model.Exam;
+    var isFinalized = exam is not null && exam.Status == MedicalRecordStatus.Finalized;
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+        <h1 class="mb-0">Медицински преглед — @Model.AnimalName</h1>
+        @if (exam is not null)
+        {
+            <div class="mt-1 d-flex gap-2 flex-wrap">
+                <span class="badge @(isFinalized ? "bg-success" : "bg-warning text-dark")">
+                    @(isFinalized ? "Финализиран" : "Чернова")
+                </span>
+                @if (exam.IsPublished)
+                {
+                    <span class="badge bg-primary">Публикуван за собственика</span>
+                }
+                else if (Model.IsStaff)
+                {
+                    <span class="badge bg-secondary">Непубликуван</span>
+                }
+            </div>
+        }
+    </div>
+
+    <a asp-controller="Visits"
+       asp-action="Details"
+       asp-route-id="@Model.VisitId"
+       class="btn btn-outline-secondary">
+        Назад към посещението
+    </a>
+</div>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success">@successMessage</div>
+}
+
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+@if (!Model.IsStaff && exam is null)
+{
+    <div class="alert alert-info">
+        Медицинският преглед за това посещение все още не е публикуван от лекаря.
+    </div>
+}
+else if (!Model.IsDoctor && exam is null)
+{
+    <div class="alert alert-info">
+        Лекарят все още не е въвел медицински преглед за това посещение. (Администраторите имат само права за преглед.)
+    </div>
+}
+else if (Model.IsDoctor && !isFinalized)
+{
+    <div class="card mb-4">
+        <div class="card-header">
+            <strong>@(exam is null ? "Нов преглед (чернова)" : "Редакция на чернова")</strong>
+        </div>
+        <div class="card-body">
+            <form asp-action="SaveDraft" asp-route-visitId="@Model.VisitId" method="post">
+                <div class="mb-3">
+                    <label asp-for="DraftForm.ChiefComplaint" class="form-label"></label>
+                    <textarea asp-for="DraftForm.ChiefComplaint" class="form-control" rows="2" required></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="DraftForm.Anamnesis" class="form-label"></label>
+                    <textarea asp-for="DraftForm.Anamnesis" class="form-control" rows="3"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="DraftForm.ClinicalFindings" class="form-label"></label>
+                    <textarea asp-for="DraftForm.ClinicalFindings" class="form-control" rows="3"></textarea>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-3">
+                        <label asp-for="DraftForm.TemperatureC" class="form-label"></label>
+                        <input asp-for="DraftForm.TemperatureC" type="number" step="0.1" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="DraftForm.WeightKg" class="form-label"></label>
+                        <input asp-for="DraftForm.WeightKg" type="number" step="0.01" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="DraftForm.HeartRateBpm" class="form-label"></label>
+                        <input asp-for="DraftForm.HeartRateBpm" type="number" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="DraftForm.RespiratoryRateRpm" class="form-label"></label>
+                        <input asp-for="DraftForm.RespiratoryRateRpm" type="number" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="DraftForm.Conclusion" class="form-label"></label>
+                    <textarea asp-for="DraftForm.Conclusion" class="form-control" rows="3"></textarea>
+                    <div class="form-text">Заключението е задължително преди финализиране.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="DraftForm.Recommendations" class="form-label"></label>
+                    <textarea asp-for="DraftForm.Recommendations" class="form-control" rows="3"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Запази чернова</button>
+            </form>
+
+            @if (exam is not null)
+            {
+                <hr />
+                <form asp-action="Finalize" asp-route-visitId="@Model.VisitId" method="post">
+                    <button type="submit" class="btn btn-success">
+                        Финализирай прегледа
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+}
+@if (exam is not null && (isFinalized || !Model.IsDoctor))
+{
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <strong>Данни от прегледа</strong>
+            <small class="text-muted">
+                Лекар: @exam.DoctorUserName | Последна промяна: @exam.LastModifiedAtLocal.ToString("dd.MM.yyyy HH:mm")
+            </small>
+        </div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Причина</dt>
+                <dd class="col-sm-9">@exam.ChiefComplaint</dd>
+
+                <dt class="col-sm-3">Анамнеза</dt>
+                <dd class="col-sm-9">@(exam.Anamnesis ?? "—")</dd>
+
+                <dt class="col-sm-3">Клинични находки</dt>
+                <dd class="col-sm-9">@(exam.ClinicalFindings ?? "—")</dd>
+
+                <dt class="col-sm-3">Измервания</dt>
+                <dd class="col-sm-9">
+                    Температура: @(exam.TemperatureC.HasValue ? $"{exam.TemperatureC:0.0} °C" : "—") |
+                    Тегло: @(exam.WeightKg.HasValue ? $"{exam.WeightKg:0.00} кг" : "—") |
+                    Пулс: @(exam.HeartRateBpm.HasValue ? $"{exam.HeartRateBpm} уд./мин" : "—") |
+                    Дишане: @(exam.RespiratoryRateRpm.HasValue ? $"{exam.RespiratoryRateRpm} вдишв./мин" : "—")
+                </dd>
+
+                <dt class="col-sm-3">Заключение</dt>
+                <dd class="col-sm-9">@(exam.Conclusion ?? "—")</dd>
+
+                <dt class="col-sm-3">Препоръки</dt>
+                <dd class="col-sm-9">@(exam.Recommendations ?? "—")</dd>
+            </dl>
+
+            @if (Model.IsDoctor && isFinalized)
+            {
+                <hr />
+                <form asp-action="SetPublished" asp-route-visitId="@Model.VisitId" method="post" class="d-inline">
+                    <input type="hidden" name="publish" value="@(!exam.IsPublished ? "true" : "false")" />
+                    <button type="submit" class="btn @(exam.IsPublished ? "btn-outline-warning" : "btn-primary")">
+                        @(exam.IsPublished ? "Оттегли публикацията" : "Публикувай за собственика")
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+}
+
+@if (Model.IsDoctor && isFinalized)
+{
+    <div class="card mb-4 border-warning">
+        <div class="card-header">
+            <strong>Корекция на финализиран преглед (запазва предходната версия)</strong>
+        </div>
+        <div class="card-body">
+            <form asp-action="Amend" asp-route-visitId="@Model.VisitId" method="post">
+                <div class="mb-3">
+                    <label asp-for="AmendForm.Reason" class="form-label"></label>
+                    <input asp-for="AmendForm.Reason" class="form-control" required />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="AmendForm.Exam.ChiefComplaint" class="form-label"></label>
+                    <textarea asp-for="AmendForm.Exam.ChiefComplaint" class="form-control" rows="2" required></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="AmendForm.Exam.Anamnesis" class="form-label"></label>
+                    <textarea asp-for="AmendForm.Exam.Anamnesis" class="form-control" rows="2"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="AmendForm.Exam.ClinicalFindings" class="form-label"></label>
+                    <textarea asp-for="AmendForm.Exam.ClinicalFindings" class="form-control" rows="2"></textarea>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-3">
+                        <label asp-for="AmendForm.Exam.TemperatureC" class="form-label"></label>
+                        <input asp-for="AmendForm.Exam.TemperatureC" type="number" step="0.1" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="AmendForm.Exam.WeightKg" class="form-label"></label>
+                        <input asp-for="AmendForm.Exam.WeightKg" type="number" step="0.01" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="AmendForm.Exam.HeartRateBpm" class="form-label"></label>
+                        <input asp-for="AmendForm.Exam.HeartRateBpm" type="number" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="AmendForm.Exam.RespiratoryRateRpm" class="form-label"></label>
+                        <input asp-for="AmendForm.Exam.RespiratoryRateRpm" type="number" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="AmendForm.Exam.Conclusion" class="form-label"></label>
+                    <textarea asp-for="AmendForm.Exam.Conclusion" class="form-control" rows="2" required></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="AmendForm.Exam.Recommendations" class="form-label"></label>
+                    <textarea asp-for="AmendForm.Exam.Recommendations" class="form-control" rows="2"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-warning">Запази корекцията</button>
+            </form>
+        </div>
+    </div>
+}
+
+@if (Model.IsStaff && exam is not null && exam.Revisions.Count > 0)
+{
+    <div class="card">
+        <div class="card-header">
+            <strong>История на корекциите (@exam.Revisions.Count)</strong>
+        </div>
+        <div class="card-body d-flex flex-column gap-3">
+            @foreach (var rev in exam.Revisions)
+            {
+                <div class="border rounded p-3">
+                    <div class="d-flex justify-content-between flex-wrap gap-2 mb-1">
+                        <strong>Версия #@rev.RevisionNumber — @rev.ModifiedByUserName</strong>
+                        <small class="text-muted">@rev.ModifiedAtLocal.ToString("dd.MM.yyyy HH:mm")</small>
+                    </div>
+                    <div class="mb-2"><strong>Причина:</strong> @rev.Reason</div>
+                    <details>
+                        <summary class="text-muted">Предходна версия (snapshot)</summary>
+                        <pre class="bg-light p-2 mt-2 mb-0 small">@rev.PreviousSnapshot</pre>
+                    </details>
+                </div>
+            }
+        </div>
+    </div>
+}

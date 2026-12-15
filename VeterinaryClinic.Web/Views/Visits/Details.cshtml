@@ -7,6 +7,15 @@
 
 <h1>Детайли за посещение</h1>
 
+<div class="mb-3">
+    <a asp-controller="MedicalExams"
+       asp-action="ForVisit"
+       asp-route-visitId="@Model.Id"
+       class="btn btn-primary">
+        Медицински преглед
+    </a>
+</div>
+
 @if (TempData["SuccessMessage"] is string successMessage)
 {
     <div class="alert alert-success" role="alert">
