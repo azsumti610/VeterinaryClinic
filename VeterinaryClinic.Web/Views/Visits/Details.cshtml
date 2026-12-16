@@ -15,6 +15,14 @@
         Медицински преглед
     </a>
 </div>
+<div class="mb-3">
+    <a asp-controller="Diagnoses"
+       asp-action="ForVisit"
+       asp-route-visitId="@Model.Id"
+       class="btn btn-outline-primary">
+        Диагнози и случаи
+    </a>
+</div>
 
 @if (TempData["SuccessMessage"] is string successMessage)
 {

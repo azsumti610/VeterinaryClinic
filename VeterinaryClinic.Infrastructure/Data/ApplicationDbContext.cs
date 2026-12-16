@@ -11,6 +11,9 @@ namespace VeterinaryClinic.Infrastructure.Data
 {
     public class ApplicationDbContext( DbContextOptions<ApplicationDbContext> options) : IdentityDbContext<ApplicationUser>(options)
     {
+        public DbSet<MedicalCase> MedicalCases => Set<MedicalCase>();
+        public DbSet<MedicalCaseVisit> MedicalCaseVisits => Set<MedicalCaseVisit>();
+        public DbSet<Diagnosis> Diagnoses => Set<Diagnosis>();
         public DbSet<MedicalExam> MedicalExams => Set<MedicalExam>();
         public DbSet<MedicalRecordRevision> MedicalRecordRevisions => Set<MedicalRecordRevision>();
         public DbSet<Animal> Animals => Set<Animal>();
@@ -122,6 +125,103 @@ namespace VeterinaryClinic.Infrastructure.Data
 
                 entity.HasIndex(r => new { r.RecordType, r.RecordId, r.RevisionNumber })
                     .IsUnique();
+            });
+            builder.Entity<MedicalCase>(entity =>
+            {
+                entity.HasKey(c => c.Id);
+
+                entity.Property(c => c.OpenedByDoctorId)
+                    .IsRequired()
+                    .HasMaxLength(450);
+
+                entity.Property(c => c.ClosedByUserId)
+                    .HasMaxLength(450);
+
+                entity.Property(c => c.Title)
+                    .IsRequired()
+                    .HasMaxLength(200);
+
+                entity.Property(c => c.Summary)
+                    .HasMaxLength(2000);
+
+                entity.Property(c => c.CloseNotes)
+                    .HasMaxLength(2000);
+
+                entity.Property(c => c.ReopenReason)
+                    .HasMaxLength(1000);
+
+                entity.HasIndex(c => new { c.AnimalId, c.Status });
+
+                entity.HasOne<Animal>()
+                    .WithMany()
+                    .HasForeignKey(c => c.AnimalId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne<ApplicationUser>()
+                    .WithMany()
+                    .HasForeignKey(c => c.OpenedByDoctorId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            builder.Entity<MedicalCaseVisit>(entity =>
+            {
+                entity.HasKey(v => v.Id);
+
+                entity.Property(v => v.LinkedByUserId)
+                    .IsRequired()
+                    .HasMaxLength(450);
+
+                entity.HasIndex(v => new { v.MedicalCaseId, v.VisitId })
+                    .IsUnique();
+
+                entity.HasOne<MedicalCase>()
+                    .WithMany()
+                    .HasForeignKey(v => v.MedicalCaseId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne<Visit>()
+                    .WithMany()
+                    .HasForeignKey(v => v.VisitId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            builder.Entity<Diagnosis>(entity =>
+            {
+                entity.HasKey(d => d.Id);
+
+                entity.Property(d => d.DoctorId)
+                    .IsRequired()
+                    .HasMaxLength(450);
+
+                entity.Property(d => d.Name)
+                    .IsRequired()
+                    .HasMaxLength(300);
+
+                entity.Property(d => d.Notes)
+                    .HasMaxLength(2000);
+
+                entity.HasIndex(d => d.VisitId);
+                entity.HasIndex(d => new { d.AnimalId, d.CreatedAtUtc });
+
+                entity.HasOne<Visit>()
+                    .WithMany()
+                    .HasForeignKey(d => d.VisitId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne<Animal>()
+                    .WithMany()
+                    .HasForeignKey(d => d.AnimalId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne<MedicalCase>()
+                    .WithMany()
+                    .HasForeignKey(d => d.MedicalCaseId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne<ApplicationUser>()
+                    .WithMany()
+                    .HasForeignKey(d => d.DoctorId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
         }
     }

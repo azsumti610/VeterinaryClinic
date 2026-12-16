@@ -1,0 +1,275 @@
+﻿@using System.Linq
+@using VeterinaryClinic.Domain.Entities
+@model VeterinaryClinic.Application.DTOs.VisitDiagnosesAndCasesDto
+
+@{
+    ViewData["Title"] = $"Диагнози и случаи — {Model.AnimalName}";
+    var isDoctor = User.IsInRole("Doctor");
+    var isStaff = isDoctor || User.IsInRole("Admin");
+    var openCases = Model.AnimalCases.Where(c => c.Status == MedicalCaseStatus.Open).ToList();
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="mb-0">Диагнози и случаи — @Model.AnimalName</h1>
+    <a asp-controller="Visits"
+       asp-action="Details"
+       asp-route-id="@Model.VisitId"
+       class="btn btn-outline-secondary">
+        Назад към посещението
+    </a>
+</div>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success">@successMessage</div>
+}
+
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<div class="card mb-4">
+    <div class="card-header">
+        <strong>Диагнози за посещението (@Model.Diagnoses.Count)</strong>
+    </div>
+    <div class="card-body">
+        @if (Model.Diagnoses.Count == 0)
+        {
+            <p class="text-muted mb-0">
+                @(isStaff ? "Все още няма въведени диагнози за това посещение." : "Няма публикувани диагнози за това посещение.")
+            </p>
+        }
+        else
+        {
+            <div class="d-flex flex-column gap-3">
+                @foreach (var d in Model.Diagnoses)
+                {
+                    var badgeClass = d.Type switch
+                    {
+                        DiagnosisType.Confirmed => "bg-success",
+                        DiagnosisType.RuledOut => "bg-secondary",
+                        _ => "bg-warning text-dark"
+                    };
+                    var typeLabel = d.Type switch
+                    {
+                        DiagnosisType.Confirmed => "Потвърдена",
+                        DiagnosisType.RuledOut => "Отхвърлена",
+                        _ => "Предполагаема"
+                    };
+
+                    <div class="border rounded p-3">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                            <div>
+                                <strong>@d.Name</strong>
+                                <span class="badge @badgeClass ms-1">@typeLabel</span>
+                                @if (d.IsPrimary)
+                                {
+                                    <span class="badge bg-primary ms-1">Основна</span>
+                                }
+                                @if (isStaff)
+                                {
+                                    <span class="badge @(d.IsPublished ? "bg-info text-dark" : "bg-light text-dark border") ms-1">
+                                        @(d.IsPublished ? "Публикувана" : "Непубликувана")
+                                    </span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(d.MedicalCaseTitle))
+                                {
+                                    <div class="small text-muted mt-1">Случай: @d.MedicalCaseTitle</div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(d.Notes))
+                                {
+                                    <div class="mt-1">@d.Notes</div>
+                                }
+                                <small class="text-muted d-block mt-1">
+                                    Лекар: @d.DoctorUserName | @d.CreatedAtLocal.ToString("dd.MM.yyyy HH:mm")
+                                </small>
+                            </div>
+
+                            @if (isDoctor)
+                            {
+                                <div class="d-flex flex-column gap-2 align-items-end">
+                                    <form asp-action="UpdateDiagnosisType" method="post" class="d-flex gap-1 align-items-center">
+                                        <input type="hidden" name="visitId" value="@Model.VisitId" />
+                                        <input type="hidden" name="diagnosisId" value="@d.Id" />
+                                        <input type="hidden" name="notes" value="@d.Notes" />
+                                        <select name="newType" class="form-select form-select-sm">
+                                            <option value="@((int)DiagnosisType.Suspected)" selected="@(d.Type == DiagnosisType.Suspected)">Предполагаема</option>
+                                            <option value="@((int)DiagnosisType.Confirmed)" selected="@(d.Type == DiagnosisType.Confirmed)">Потвърдена</option>
+                                            <option value="@((int)DiagnosisType.RuledOut)" selected="@(d.Type == DiagnosisType.RuledOut)">Отхвърлена</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Запази</button>
+                                    </form>
+
+                                    <form asp-action="SetDiagnosisPublished" method="post">
+                                        <input type="hidden" name="visitId" value="@Model.VisitId" />
+                                        <input type="hidden" name="diagnosisId" value="@d.Id" />
+                                        <input type="hidden" name="publish" value="@(!d.IsPublished ? "true" : "false")" />
+                                        <button type="submit" class="btn btn-sm @(d.IsPublished ? "btn-outline-warning" : "btn-outline-success")">
+                                            @(d.IsPublished ? "Оттегли" : "Публикувай")
+                                        </button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (isDoctor)
+        {
+            <hr />
+            <h6>Добави диагноза</h6>
+            <form asp-action="AddDiagnosis" method="post">
+                <input type="hidden" name="visitId" value="@Model.VisitId" />
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label">Диагноза</label>
+                        <input name="Name" class="form-control" required maxlength="300" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Вид</label>
+                        <select name="Type" class="form-select">
+                            <option value="@((int)DiagnosisType.Suspected)">Предполагаема</option>
+                            <option value="@((int)DiagnosisType.Confirmed)">Потвърдена</option>
+                            <option value="@((int)DiagnosisType.RuledOut)">Отхвърлена</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Медицински случай (по избор)</label>
+                        <select name="MedicalCaseId" class="form-select">
+                            <option value="">— Без случай —</option>
+                            @foreach (var c in openCases)
+                            {
+                                <option value="@c.Id">@c.Title</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-9">
+                        <label class="form-label">Бележки</label>
+                        <input name="Notes" class="form-control" maxlength="2000" />
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <div class="form-check mb-2">
+                            <input type="checkbox" name="IsPrimary" value="true" class="form-check-input" id="isPrimaryCheck" />
+                            <label class="form-check-label" for="isPrimaryCheck">Основна диагноза</label>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary mt-3">Добави диагноза</button>
+            </form>
+        }
+    </div>
+</div>
+<div class="card">
+    <div class="card-header">
+        <strong>Медицински случаи на @Model.AnimalName (@Model.AnimalCases.Count)</strong>
+    </div>
+    <div class="card-body">
+        @if (Model.AnimalCases.Count == 0)
+        {
+            <p class="text-muted">Няма отворени или приключени медицински случаи за това животно.</p>
+        }
+        else
+        {
+            <div class="d-flex flex-column gap-3 mb-4">
+                @foreach (var c in Model.AnimalCases)
+                {
+                    <div class="border rounded p-3">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                            <div>
+                                <strong>@c.Title</strong>
+                                <span class="badge @(c.Status == MedicalCaseStatus.Open ? "bg-success" : "bg-secondary") ms-1">
+                                    @(c.Status == MedicalCaseStatus.Open ? "Отворен" : "Приключен")
+                                </span>
+                                <span class="badge bg-light text-dark border ms-1">
+                                    Посещения: @c.LinkedVisitsCount
+                                </span>
+                                @if (c.IsCurrentVisitLinked)
+                                {
+                                    <span class="badge bg-primary ms-1">Свързан с това посещение</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(c.Summary))
+                                {
+                                    <div class="mt-1">@c.Summary</div>
+                                }
+                                <small class="text-muted d-block mt-1">
+                                    Отворен от @c.OpenedByDoctorUserName на @c.OpenedAtLocal.ToString("dd.MM.yyyy HH:mm")
+                                </small>
+                                @if (c.ClosedAtLocal.HasValue)
+                                {
+                                    <small class="text-muted d-block">
+                                        Приключен на @c.ClosedAtLocal.Value.ToString("dd.MM.yyyy HH:mm")
+                                        @(!string.IsNullOrWhiteSpace(c.CloseNotes) ? $" — {c.CloseNotes}" : "")
+                                    </small>
+                                }
+                                @if (c.ReopenedAtLocal.HasValue)
+                                {
+                                    <small class="text-muted d-block">
+                                        Повторно отворен на @c.ReopenedAtLocal.Value.ToString("dd.MM.yyyy HH:mm") — @c.ReopenReason
+                                    </small>
+                                }
+                            </div>
+
+                            @if (isDoctor)
+                            {
+                                <div class="d-flex flex-column gap-2 align-items-end">
+                                    @if (c.Status == MedicalCaseStatus.Open && !c.IsCurrentVisitLinked)
+                                    {
+                                        <form asp-action="LinkVisitToCase" method="post">
+                                            <input type="hidden" name="visitId" value="@Model.VisitId" />
+                                            <input type="hidden" name="medicalCaseId" value="@c.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                Свържи това посещение
+                                            </button>
+                                        </form>
+                                    }
+
+                                    @if (c.Status == MedicalCaseStatus.Open)
+                                    {
+                                        <form asp-action="CloseCase" method="post" class="d-flex gap-1">
+                                            <input type="hidden" name="visitId" value="@Model.VisitId" />
+                                            <input type="hidden" name="medicalCaseId" value="@c.Id" />
+                                            <input name="closeNotes" class="form-control form-control-sm" placeholder="Бележка при приключване" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">Приключи</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="ReopenCase" method="post" class="d-flex gap-1">
+                                            <input type="hidden" name="visitId" value="@Model.VisitId" />
+                                            <input type="hidden" name="medicalCaseId" value="@c.Id" />
+                                            <input name="reason" class="form-control form-control-sm" placeholder="Причина за повторно отваряне" required />
+                                            <button type="submit" class="btn btn-sm btn-outline-warning">Отвори повторно</button>
+                                        </form>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (isDoctor)
+        {
+            <hr />
+            <h6>Отвори нов медицински случай</h6>
+            <form asp-action="CreateCase" method="post">
+                <input type="hidden" name="visitId" value="@Model.VisitId" />
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label">Заглавие</label>
+                        <input name="Title" class="form-control" required maxlength="200" />
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label">Описание</label>
+                        <input name="Summary" class="form-control" maxlength="2000" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-success mt-3">Създай случай</button>
+            </form>
+        }
+    </div>
+</div>
