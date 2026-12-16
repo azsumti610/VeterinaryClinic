@@ -1,0 +1,267 @@
+﻿@using VeterinaryClinic.Domain.Entities
+@model VeterinaryClinic.Application.DTOs.VisitTreatmentDto
+
+@{
+    ViewData["Title"] = $"Лечение — {Model.AnimalName}";
+    var isDoctor = User.IsInRole("Doctor");
+    var isStaff = isDoctor || User.IsInRole("Admin");
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="mb-0">Лечение — @Model.AnimalName</h1>
+    <a asp-controller="Visits"
+       asp-action="Details"
+       asp-route-id="@Model.VisitId"
+       class="btn btn-outline-secondary">
+        Назад към посещението
+    </a>
+</div>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success">@successMessage</div>
+}
+
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<div class="card mb-4">
+    <div class="card-header">
+        <strong>Предписания (@Model.Prescriptions.Count)</strong>
+        <small class="text-muted ms-2">Предписанието е план за прием и не намалява складовата наличност.</small>
+    </div>
+    <div class="card-body">
+        @if (Model.Prescriptions.Count == 0)
+        {
+            <p class="text-muted mb-0">
+                @(isStaff ? "Няма добавени предписания за това посещение." : "Няма публикувани предписания.")
+            </p>
+        }
+        else
+        {
+            <div class="d-flex flex-column gap-3">
+                @foreach (var p in Model.Prescriptions)
+                {
+                    var statusLabel = p.Status switch
+                    {
+                        PrescriptionStatus.Completed => "Завършено",
+                        PrescriptionStatus.Cancelled => "Прекратено",
+                        _ => "Активно"
+                    };
+                    var statusBadge = p.Status switch
+                    {
+                        PrescriptionStatus.Completed => "bg-success",
+                        PrescriptionStatus.Cancelled => "bg-secondary",
+                        _ => "bg-primary"
+                    };
+
+                    <div class="border rounded p-3">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                            <div>
+                                <strong>@p.MedicationName</strong>
+                                <span class="badge @statusBadge ms-1">@statusLabel</span>
+                                @if (isStaff)
+                                {
+                                    <span class="badge @(p.IsPublished ? "bg-info text-dark" : "bg-light text-dark border") ms-1">
+                                        @(p.IsPublished ? "Публикувано" : "Непубликувано")
+                                    </span>
+                                }
+                                <div class="mt-1">
+                                    <strong>Доза:</strong> @p.Dosage |
+                                    <strong>Честота:</strong> @p.Frequency |
+                                    <strong>Продължителност:</strong> @p.DurationDays дни
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(p.Instructions))
+                                {
+                                    <div class="mt-1">@p.Instructions</div>
+                                }
+                                <small class="text-muted d-block mt-1">
+                                    Лекар: @p.DoctorUserName | @p.CreatedAtLocal.ToString("dd.MM.yyyy HH:mm")
+                                </small>
+                            </div>
+
+                            @if (isDoctor)
+                            {
+                                <div class="d-flex flex-column gap-2 align-items-end">
+                                    <form asp-action="UpdatePrescriptionStatus" method="post" class="d-flex gap-1">
+                                        <input type="hidden" name="visitId" value="@Model.VisitId" />
+                                        <input type="hidden" name="prescriptionId" value="@p.Id" />
+                                        <select name="status" class="form-select form-select-sm">
+                                            <option value="@((int)PrescriptionStatus.Active)" selected="@(p.Status == PrescriptionStatus.Active)">Активно</option>
+                                            <option value="@((int)PrescriptionStatus.Completed)" selected="@(p.Status == PrescriptionStatus.Completed)">Завършено</option>
+                                            <option value="@((int)PrescriptionStatus.Cancelled)" selected="@(p.Status == PrescriptionStatus.Cancelled)">Прекратено</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Запази</button>
+                                    </form>
+
+                                    <form asp-action="SetPrescriptionPublished" method="post">
+                                        <input type="hidden" name="visitId" value="@Model.VisitId" />
+                                        <input type="hidden" name="prescriptionId" value="@p.Id" />
+                                        <input type="hidden" name="publish" value="@(!p.IsPublished ? "true" : "false")" />
+                                        <button type="submit" class="btn btn-sm @(p.IsPublished ? "btn-outline-warning" : "btn-outline-success")">
+                                            @(p.IsPublished ? "Оттегли" : "Публикувай")
+                                        </button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (isDoctor)
+        {
+            <hr />
+            <h6>Добави предписание</h6>
+            <form asp-action="AddPrescription" method="post">
+                <input type="hidden" name="visitId" value="@Model.VisitId" />
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Препарат</label>
+                        <input name="MedicationName" class="form-control" required maxlength="200" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Доза</label>
+                        <input name="Dosage" class="form-control" required maxlength="100" placeholder="напр. 1 табл. / 250 мг" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Честота</label>
+                        <input name="Frequency" class="form-control" required maxlength="150" placeholder="напр. 2 пъти дневно" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Дни</label>
+                        <input name="DurationDays" type="number" min="1" max="365" value="7" class="form-control" required />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Инструкции</label>
+                        <input name="Instructions" class="form-control" maxlength="2000" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary mt-3">Добави предписание</button>
+            </form>
+        }
+    </div>
+</div>
+<div class="card">
+    <div class="card-header">
+        <strong>Реални приложения (@Model.Administrations.Count)</strong>
+        <small class="text-muted ms-2">Отделни записи за реално приложени препарати с количество и партида.</small>
+    </div>
+    <div class="card-body">
+        @if (Model.Administrations.Count == 0)
+        {
+            <p class="text-muted mb-0">
+                @(isStaff ? "Няма отчетени реални приложения за това посещение." : "Няма публикувани приложения.")
+            </p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>Дата и час</th>
+                            <th>Препарат</th>
+                            <th>Количество</th>
+                            <th>Партида</th>
+                            <th>Лекар</th>
+                            @if (isStaff)
+                            {
+                                <th>Видимост</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in Model.Administrations)
+                        {
+                            <tr>
+                                <td>@t.AdministeredAtLocal.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>
+                                    <strong>@t.MedicationName</strong>
+                                    @if (!string.IsNullOrWhiteSpace(t.PrescriptionMedicationName))
+                                    {
+                                        <div class="small text-muted">По предписание: @t.PrescriptionMedicationName</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(t.Notes))
+                                    {
+                                        <div class="small">@t.Notes</div>
+                                    }
+                                </td>
+                                <td>@t.Quantity.ToString("0.##") @t.Unit</td>
+                                <td>@t.BatchNumber</td>
+                                <td>@t.AdministeredByUserName</td>
+                                @if (isStaff)
+                                {
+                                    <td>
+                                        @if (isDoctor)
+                                        {
+                                            <form asp-action="SetAdministrationPublished" method="post" class="d-inline">
+                                                <input type="hidden" name="visitId" value="@Model.VisitId" />
+                                                <input type="hidden" name="administrationId" value="@t.Id" />
+                                                <input type="hidden" name="publish" value="@(!t.IsPublished ? "true" : "false")" />
+                                                <button type="submit" class="btn btn-sm @(t.IsPublished ? "btn-outline-warning" : "btn-outline-success")">
+                                                    @(t.IsPublished ? "Оттегли" : "Публикувай")
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge @(t.IsPublished ? "bg-info text-dark" : "bg-light text-dark border")">
+                                                @(t.IsPublished ? "Публикувано" : "Непубликувано")
+                                            </span>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (isDoctor)
+        {
+            <hr />
+            <h6>Отчети реално приложение</h6>
+            <form asp-action="RecordAdministration" method="post">
+                <input type="hidden" name="visitId" value="@Model.VisitId" />
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Препарат</label>
+                        <input name="MedicationName" class="form-control" required maxlength="200" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Количество</label>
+                        <input name="Quantity" type="number" step="0.01" min="0.01" class="form-control" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Мерна единица</label>
+                        <input name="Unit" class="form-control" required maxlength="50" placeholder="мл / табл." />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Партида</label>
+                        <input name="BatchNumber" class="form-control" required maxlength="100" />
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label">По предписание (по избор)</label>
+                        <select name="PrescriptionId" class="form-select">
+                            <option value="">— Без предписание —</option>
+                            @foreach (var p in Model.Prescriptions)
+                            {
+                                <option value="@p.Id">@p.MedicationName (@p.Dosage)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label">Бележки</label>
+                        <input name="Notes" class="form-control" maxlength="2000" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-success mt-3">Отчети приложение</button>
+            </form>
+        }
+    </div>
+</div>

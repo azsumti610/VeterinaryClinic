@@ -14,14 +14,20 @@
        class="btn btn-primary">
         Медицински преглед
     </a>
-</div>
-<div class="mb-3">
+
     <a asp-controller="Diagnoses"
        asp-action="ForVisit"
        asp-route-visitId="@Model.Id"
        class="btn btn-outline-primary">
         Диагнози и случаи
     </a>
+
+<a asp-controller="Treatments"
+   asp-action="ForVisit"
+   asp-route-visitId="@Model.Id"
+   class="btn btn-outline-primary">
+    Лечение
+</a>
 </div>
 
 @if (TempData["SuccessMessage"] is string successMessage)

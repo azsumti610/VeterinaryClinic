@@ -11,6 +11,8 @@ namespace VeterinaryClinic.Infrastructure.Data
 {
     public class ApplicationDbContext( DbContextOptions<ApplicationDbContext> options) : IdentityDbContext<ApplicationUser>(options)
     {
+        public DbSet<Prescription> Prescriptions => Set<Prescription>();
+        public DbSet<TreatmentAdministration> TreatmentAdministrations => Set<TreatmentAdministration>();
         public DbSet<MedicalCase> MedicalCases => Set<MedicalCase>();
         public DbSet<MedicalCaseVisit> MedicalCaseVisits => Set<MedicalCaseVisit>();
         public DbSet<Diagnosis> Diagnoses => Set<Diagnosis>();
@@ -221,6 +223,97 @@ namespace VeterinaryClinic.Infrastructure.Data
                 entity.HasOne<ApplicationUser>()
                     .WithMany()
                     .HasForeignKey(d => d.DoctorId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+            builder.Entity<Prescription>(entity =>
+            {
+                entity.HasKey(p => p.Id);
+
+                entity.Property(p => p.DoctorId)
+                    .IsRequired()
+                    .HasMaxLength(450);
+
+                entity.Property(p => p.MedicationName)
+                    .IsRequired()
+                    .HasMaxLength(200);
+
+                entity.Property(p => p.Dosage)
+                    .IsRequired()
+                    .HasMaxLength(100);
+
+                entity.Property(p => p.Frequency)
+                    .IsRequired()
+                    .HasMaxLength(150);
+
+                entity.Property(p => p.Instructions)
+                    .HasMaxLength(2000);
+
+                entity.HasIndex(p => p.VisitId);
+                entity.HasIndex(p => new { p.AnimalId, p.CreatedAtUtc });
+
+                entity.HasOne<Visit>()
+                    .WithMany()
+                    .HasForeignKey(p => p.VisitId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne<Animal>()
+                    .WithMany()
+                    .HasForeignKey(p => p.AnimalId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne<ApplicationUser>()
+                    .WithMany()
+                    .HasForeignKey(p => p.DoctorId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            builder.Entity<TreatmentAdministration>(entity =>
+            {
+                entity.HasKey(t => t.Id);
+
+                entity.Property(t => t.AdministeredByDoctorId)
+                    .IsRequired()
+                    .HasMaxLength(450);
+
+                entity.Property(t => t.MedicationName)
+                    .IsRequired()
+                    .HasMaxLength(200);
+
+                entity.Property(t => t.Quantity)
+                    .HasPrecision(10, 2);
+
+                entity.Property(t => t.Unit)
+                    .IsRequired()
+                    .HasMaxLength(50);
+
+                entity.Property(t => t.BatchNumber)
+                    .IsRequired()
+                    .HasMaxLength(100);
+
+                entity.Property(t => t.Notes)
+                    .HasMaxLength(2000);
+
+                entity.HasIndex(t => t.VisitId);
+                entity.HasIndex(t => new { t.AnimalId, t.AdministeredAtUtc });
+
+                entity.HasOne<Visit>()
+                    .WithMany()
+                    .HasForeignKey(t => t.VisitId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne<Animal>()
+                    .WithMany()
+                    .HasForeignKey(t => t.AnimalId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne<Prescription>()
+                    .WithMany()
+                    .HasForeignKey(t => t.PrescriptionId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne<ApplicationUser>()
+                    .WithMany()
+                    .HasForeignKey(t => t.AdministeredByDoctorId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
         }

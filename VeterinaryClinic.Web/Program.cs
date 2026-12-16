@@ -79,6 +79,9 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IDiagnosisAndCaseService,
     DiagnosisAndCaseService>();
+builder.Services.AddScoped<
+    ITreatmentService,
+    TreatmentService>();
 builder.Services.AddSingleton<ClinicTimeZone>();
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 {
